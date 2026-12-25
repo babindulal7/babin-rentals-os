@@ -74,6 +74,8 @@ import {
   TextsPane,
   branchCsvRows,
 } from './sections'
+import { IS_MOCK } from '../../lib/supabase'
+import { LiveBranchesPane } from './sections/LiveBranches'
 
 /*
  * Operating day in Kathmandu (BS + AD).
@@ -126,6 +128,9 @@ export default function Settings() {
   /* The branch directory, its CSV, Add Branch and the rail (8 Dec 2026, canViewBranchDirectory).
      Unidentified sessions get none of them. */
   const branchDirectoryOpen = canViewBranchDirectory(role)
+  /* RULING 2026-12-23: the live app lists only stored branches. Sample figures, Export, the rail
+     and Add Branch stay in the demo build until something saves and measures them. */
+  const branchDemoOpen = IS_MOCK && branchDirectoryOpen
   /* The audit log entry (header action here; Administration and Controls links in System) follows the
      database: Owner · Admin · Manager (8 Dec 2026, canViewAuditLogEntry). Unidentified sessions get none. */
   const auditEntryOpen = role !== undefined && canViewAuditLogEntry(role)
@@ -342,7 +347,7 @@ export default function Settings() {
      1280px left the title 55px). */
   const compactHeader = useCompactHeader()
   const compactHeaderActions =
-    active === 'branches' && !onPhoneList && branchDirectoryOpen ? (
+    active === 'branches' && !onPhoneList && branchDemoOpen ? (
       <PageActions
         primary={<Button icon="plus" variant="primary" aria-label="Add Branch" onClick={() => setAddOpen(true)}>{phone ? 'Add' : 'Add Branch'}</Button>}
         overflow={[{ label: 'Export branches', icon: 'download', onClick: exportBranches }]}
@@ -366,7 +371,7 @@ export default function Settings() {
     )
 
   const headerActions =
-    load.status !== 'ready' ? null : compactHeader ? compactHeaderActions : active === 'branches' && !onPhoneList && branchDirectoryOpen ? (
+    load.status !== 'ready' ? null : compactHeader ? compactHeaderActions : active === 'branches' && !onPhoneList && branchDemoOpen ? (
       <>
         <Button icon="download" onClick={exportBranches}>
           Export
@@ -439,6 +444,7 @@ export default function Settings() {
       return <TextsPane />
     }
     if (active === 'branches') {
+      if (!IS_MOCK) return <LiveBranchesPane directory={branchDirectoryOpen} />
       return (
         <BranchesPane money={money} directory={branchDirectoryOpen} rows={branches} setRows={setBranches} addOpen={addOpen} setAddOpen={setAddOpen} />
       )
@@ -464,7 +470,7 @@ export default function Settings() {
   })()
 
   const rail =
-    active === 'branches' && branchDirectoryOpen ? (
+    active === 'branches' && branchDemoOpen ? (
       <BranchesRail money={money} branches={branches} onAdd={() => setAddOpen(true)} onExport={exportBranches} />
     ) : null
 

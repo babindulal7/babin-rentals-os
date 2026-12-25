@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../../lib/auth'
 import { canManageSettings } from '../../../lib/rbac'
-import { MAX_SNAPSHOT_BYTES, SOURCE_TABS, migrationDatasetLabel, migrationSourceFileHint, type MigrationReport, type MigrationWorkerResponse } from '../../../lib/booqableMigration'
+import { MAX_SNAPSHOT_BYTES, ORDER_MONEY_NOT_COMPARED, SOURCE_TABS, migrationDatasetLabel, migrationSourceFileHint, type MigrationReport, type MigrationWorkerResponse } from '../../../lib/booqableMigration'
 
 export function BooqableMigrationControl() {
   const { user } = useAuth()
@@ -97,6 +97,7 @@ function MigrationWorkspace() {
       {report && <>
         <p role="status"><strong>{blockers} blockers · {report.exceptions.length - blockers} review items</strong></p>
         <p>Open rentals: {report.activeOrders} · planning rows: {report.activePlans} · exact quantity hold matches: {report.exactHoldMatches}</p>
+        <p><strong>Order money: not verified.</strong> {ORDER_MONEY_NOT_COMPARED} These files hold no order money.</p>
         <p><strong>Import locked.</strong> This local snapshot is not proof of live availability, complete exports, approved identity, serial custody or accounting integrity.</p>
         <div style={{ display: 'grid', gap: 8 }}>
           {Object.entries(report.matching).map(([dataset, summary]) => (

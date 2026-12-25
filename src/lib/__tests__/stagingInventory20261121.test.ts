@@ -59,13 +59,15 @@ describe('T1-02 exact-head 21 Nov 2026 staging inventory (no database writes)', 
     }
     expect(result.mode).toBe('READ_ONLY_PINNED_SOURCE_INTEGRITY')
     expect(result.sourceBaseline).toBe('3a8d90b9fa197d1a69326483a89140e404385b85')
-    expect(result.localFileCount).toBe(330)
+    // RC-19 adds migrations 0330-0334 (0334 from PR #688), the Booqable bridge audit adds 0335 and the 22 Dec owner rulings add 0340-0345, and the 22 Dec security fixes add 0346-0349, and the PR #692 port adds 0350-0354, after this snapshot; the checker must report them as drift (fail closed).
+    // 0356 (booking line amounts follow edits) is added too; 0355 (R-1222.20 permission switches) and 0357 (confirmed lines need Edit booking) too.
+    expect(result.localFileCount).toBe(374)
     expect(result.pinnedFileCount).toBe(260)
     expect(result.approvalToApplyStaging).toBe(false)
     expect(result.databaseConnected).toBe(false)
     expect(result.sqlExecuted).toBe(false)
     expect(result.errors).toEqual([
-      'migration file count differs from pinned inventory: local=330, pinned=260',
+      'migration file count differs from pinned inventory: local=374, pinned=260',
       '0263_product_families.sql: absent from pinned inventory',
       '0264_public_product_family_options.sql: absent from pinned inventory',
       '0265_submit_request_rates_in_paisa.sql: absent from pinned inventory',
@@ -130,12 +132,56 @@ describe('T1-02 exact-head 21 Nov 2026 staging inventory (no database writes)', 
       '0327_sweep_2026_12_18_fixes.sql: absent from pinned inventory',
       '0328_law6_floor_cost_and_id_write_guards.sql: absent from pinned inventory',
       '0329_backend_security_hardening.sql: absent from pinned inventory',
-      '0330_os035_owner_only_deposit_release_and_refunds.sql: absent from pinned inventory',
-      '0331_manager_approvals_standard_default.sql: absent from pinned inventory',
+      '0330_client_identity_suspended_and_role_gate.sql: absent from pinned inventory',
+      '0331_rc19_client_write_and_identity_privacy.sql: absent from pinned inventory',
+      '0332_rc19_evidence_isolation.sql: absent from pinned inventory',
+      '0333_rc19_financial_authority.sql: absent from pinned inventory',
+      '0334_purchase_request_owner_threshold.sql: absent from pinned inventory',
+      '0335_external_hold_sync_sums_bulk_lines.sql: absent from pinned inventory',
+      '0340_extend_clash_decision_per_booking.sql: absent from pinned inventory',
+      '0341_external_hold_planning_key.sql: absent from pinned inventory',
+      '0342_settings_crew_tds_staff_rate.sql: absent from pinned inventory',
+      '0343_public_availability_counts_booqable_holds.sql: absent from pinned inventory',
+      '0344_booking_request_tiered_advance.sql: absent from pinned inventory',
+      '0345_quantity_stock_damage_findings.sql: absent from pinned inventory',
+      '0346_deposit_balance_and_expense_authority.sql: absent from pinned inventory',
+      '0347_evidence_lock_on_close_and_anchor_scope.sql: absent from pinned inventory',
+      '0348_purchase_request_decision_integrity.sql: absent from pinned inventory',
+      '0349_payment_integrity_and_identity.sql: absent from pinned inventory',
+      '0350_purchase_request_no_self_approval.sql: absent from pinned inventory',
+      '0351_signature_needs_its_image.sql: absent from pinned inventory',
+      '0352_crew_payout_column_lockdown.sql: absent from pinned inventory',
+      '0353_rc19_warehouse_id_and_owner_refund.sql: absent from pinned inventory',
+      '0354_coordinator_sees_crew_day_rate.sql: absent from pinned inventory',
+      '0355_permission_switches.sql: absent from pinned inventory',
+      '0356_booking_line_total_follows_edits.sql: absent from pinned inventory',
+      '0357_confirmed_booking_lines_need_the_edit_screen.sql: absent from pinned inventory',
+      '0358_server_drift_reconciliation.sql: absent from pinned inventory',
+      '0359_undoing_an_approval_is_a_decision.sql: absent from pinned inventory',
+      '0360_records_change_through_their_own_action.sql: absent from pinned inventory',
+      '0361_money_locks_and_safe_retries.sql: absent from pinned inventory',
+      '0362_record_security_deposit.sql: absent from pinned inventory',
+      '0363_additional_bill_after_issue.sql: absent from pinned inventory',
+      '0364_deposit_refund_waits_for_dues.sql: absent from pinned inventory',
+      '0365_daily_closing_counts_deposits.sql: absent from pinned inventory',
+      '0366_clear_failed_equipment_check.sql: absent from pinned inventory',
+      '0367_bills_are_written_by_the_system.sql: absent from pinned inventory',
+      '0368_os035_owner_only_deposit_release_and_refunds.sql: absent from pinned inventory',
+      '0369_manager_approvals_standard_default.sql: absent from pinned inventory',
+      '0370_calendar_feed_and_anon_payment_intent_revokes.sql: absent from pinned inventory',
+      '0371_staff_profiles.sql: absent from pinned inventory',
+      '0372_client_finalized_invoices_view.sql: absent from pinned inventory',
+      '0373_client_identity_inactive_accounts.sql: absent from pinned inventory',
+      '0374_o114_option_a_refund_rpc_and_balance_helper.sql: absent from pinned inventory',
+      '0375_o108_o112_daily_closing_server_cash_and_invoice_date_lock.sql: absent from pinned inventory',
+      '0376_o109_booqable_stale_feed_and_reconciliation_guards.sql: absent from pinned inventory',
+      '0379_o72_collector_id_write_scope.sql: absent from pinned inventory',
+      '0380_sole_owner_purchase_self_approval.sql: absent from pinned inventory',
       '20261124223021_backend_stabilization_search_paths_and_subrental_constraint.sql: absent from pinned inventory',
       '20261124223053_backend_stabilization_targeted_foreign_key_indexes.sql: absent from pinned inventory',
       '20261124223115_backend_stabilization_client_policy_initplans.sql: absent from pinned inventory',
       '20261125150654_cancellation_branch_boundary.sql: absent from pinned inventory',
+      '20261223150000_recorded_cancellation_and_audit_actor.sql: absent from pinned inventory',
     ])
     expect(result.sourceIdentityVerified).toBe(false)
     expect(result.status).toBe('BLOCKED_SOURCE_DRIFT')

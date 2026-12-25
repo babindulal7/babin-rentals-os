@@ -22,6 +22,8 @@ vi.mock('../../../lib/dataAccess', () => ({
   })),
 }))
 
+// RC-19.5 (R-1220.5): deposit release is Owner-only until an approved figure is set, so the settlement
+// fixtures act as Owner. The validation and idempotency assertions below are unchanged.
 const OWNER: ActionContext = {
   userId: 'usr-owner-1',
   role: 'Owner',
@@ -45,24 +47,30 @@ describe('settleDeposit', () => {
     expect(settleDepositConfig.implemented).toBe(true)
   })
 
-  it('refuses non-Owner roles under R-1220.5 / OS-035', async () => {
+  it('refuses non-Owner roles under R-1220.5 / OS-035 (deposit.release is Owner-only)', async () => {
     await expect(
-      settleDeposit({ bookingRef: 'B-715', releasePaisa: rupees(100), clientUuid: 'k' }, ACCOUNTS),
+      settleDeposit({ bookingRef: 'B-715', releasePaisa: rupees(100), refundMethod: 'Cash' as const, clientUuid: 'k' }, ACCOUNTS),
     ).rejects.toThrow(/deposit\.release/)
   })
 
   it('validates required fields', async () => {
     await expect(
-      settleDeposit({ bookingRef: '', releasePaisa: rupees(100), clientUuid: 'k' }, OWNER),
+      settleDeposit({ bookingRef: '', releasePaisa: rupees(100), refundMethod: 'Cash' as const, clientUuid: 'k' }, OWNER),
     ).rejects.toThrow(/booking reference is required/)
 
     await expect(
-      settleDeposit({ bookingRef: 'B-715', releasePaisa: rupees(100), clientUuid: '' }, OWNER),
+      settleDeposit({ bookingRef: 'B-715', releasePaisa: rupees(100), refundMethod: 'Cash' as const, clientUuid: '' }, OWNER),
     ).rejects.toThrow(/idempotency key/)
 
     await expect(
       settleDeposit({ bookingRef: 'B-715', releasePaisa: rupees(0), clientUuid: 'k' }, OWNER),
     ).rejects.toThrow(/non-zero release or applied amount/)
+
+    // A fraction of a paisa was stored rounded (numeric(14,2)) while the action
+    // reported the unrounded remainder.
+    await expect(
+      settleDeposit({ bookingRef: 'B-715', releasePaisa: 12345.5 as never, refundMethod: 'Cash' as const, clientUuid: 'k' }, OWNER),
+    ).rejects.toThrow(/whole paisa/)
   })
 
   it('requires chargeType and appliedReason (>= 10 chars) when applying deposit to charges', async () => {
@@ -132,6 +140,7 @@ describe('settleDeposit', () => {
         {
           bookingRef: 'B-715',
           releasePaisa: rupees(30000), // more than 25,000 held
+          refundMethod: 'Cash',
           clientUuid: 'test-uuid-1',
         },
         OWNER,
@@ -182,7 +191,7 @@ describe('settleDeposit', () => {
     const result = await settleDeposit(
       {
         bookingRef: 'B-715',
-        releasePaisa: rupees(20000),
+        releasePaisa: rupees(20000), refundMethod: 'Cash' as const,
         appliedPaisa: rupees(5000),
         chargeType: 'Damage',
         appliedReason: 'Scratch on lens front element',
@@ -198,6 +207,10 @@ describe('settleDeposit', () => {
     expect(result.appliedPaisa).toBe(rupees(5000))
     expect(result.remainingHeldPaisa).toBe(rupees(0))
     expect(result.movementNos).toEqual(['DEP-1-M2', 'DEP-1-M3'])
+  })
+
+  it('asks how a refund is given back', async () => {
+    await expect(settleDeposit({ bookingRef: 'B-715', releasePaisa: rupees(100), clientUuid: 'k' }, OWNER)).rejects.toThrow('Choose how the deposit is given back.')
   })
 
   describe('a retry of the same settlement (bug-review #7)', () => {
@@ -243,7 +256,7 @@ describe('settleDeposit', () => {
       const result = await settleDeposit(
         {
           bookingRef: 'B-715',
-          releasePaisa: rupees(20000),
+          releasePaisa: rupees(20000), refundMethod: 'Cash' as const,
           appliedPaisa: rupees(5000),
           chargeType: 'Damage',
           appliedReason: 'Scratch on lens front element',
@@ -254,7 +267,20 @@ describe('settleDeposit', () => {
       expect(result.remainingHeldPaisa).toBe(rupees(0))
       expect(result.movementNos).toEqual(['DEP-1-M2', 'DEP-1-M3'])
       expect(vi.mocked(idempotentInsert)).toHaveBeenCalledTimes(1)
-      expect(vi.mocked(idempotentInsert).mock.calls[0]?.[1]).toMatchObject({ movement_type: 'Released', amount: 20000 })
+      expect(vi.mocked(idempotentInsert).mock.calls[0]?.[1]).toMatchObject({ movement_type: 'Released', amount: 20000, notes: 'Method: Cash', applied_reason: null })
+    })
+
+    it('stores the Owner reason for refunding while money is owed, and shows the database refusal in plain words', async () => {
+      seedPartial('5000.00')
+      const { idempotentInsert } = await import('../../../lib/dataAccess')
+      const input = {
+        bookingRef: 'B-715', releasePaisa: rupees(20000), refundMethod: 'Fonepay' as const, appliedPaisa: rupees(5000), chargeType: 'Damage' as const,
+        appliedReason: 'Scratch on lens front element', clientUuid: 'client-key-1',
+      }
+      await settleDeposit({ ...input, owedReason: ' Client is leaving the country ' }, OWNER)
+      expect(vi.mocked(idempotentInsert).mock.calls[0]?.[1]).toMatchObject({ notes: 'Method: Fonepay', applied_reason: 'Client is leaving the country' })
+      vi.mocked(idempotentInsert).mockResolvedValueOnce({ data: null, error: { message: 'GATE:gate.deposit.refund_owed|This rental still owes money. Nothing was saved.' } } as never)
+      await expect(settleDeposit(input, OWNER)).rejects.toThrow('The refund was not recorded. This rental still owes money. Nothing was saved.')
     })
 
     it('refuses when the row already written under the key carries a different amount', async () => {
@@ -263,7 +289,7 @@ describe('settleDeposit', () => {
         settleDeposit(
           {
             bookingRef: 'B-715',
-            releasePaisa: rupees(20000),
+            releasePaisa: rupees(20000), refundMethod: 'Cash' as const,
             appliedPaisa: rupees(5000),
             chargeType: 'Damage',
             appliedReason: 'Scratch on lens front element',

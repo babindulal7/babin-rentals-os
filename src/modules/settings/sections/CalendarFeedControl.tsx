@@ -13,6 +13,7 @@ import { canCreateCalendarFeedToken, canRevokeCalendarFeedToken, canViewCalendar
 export function CalendarFeedControl() {
   const { user } = useAuth()
   const role = user?.role ?? null
+  const userId = user?.id ?? null
   const { showSuccessToast } = useToast()
 
   const [hasToken, setHasToken] = useState(false)
@@ -29,10 +30,11 @@ export function CalendarFeedControl() {
   const canView = canViewCalendarFeedTokenStatus(role, user?.id, user?.id)
 
   const loadStatus = useCallback(async () => {
-    if (!canView) return
+    // Depend on the id and role values, not the user object, so an unstable object cannot re-run the load every render.
+    if (!canView || !userId || !role) return
     setLoading(true)
     try {
-      const result = await getCalendarFeedTokenStatus({})
+      const result = await getCalendarFeedTokenStatus({}, { userId, role, targetUserId: userId })
       setHasToken(result.hasToken)
       setCreatedAt(result.createdAt)
       setRevokedAt(result.revokedAt)
@@ -43,17 +45,17 @@ export function CalendarFeedControl() {
     } finally {
       setLoading(false)
     }
-  }, [canView])
+  }, [canView, userId, role])
 
   useEffect(() => {
     loadStatus()
   }, [loadStatus])
 
   const handleCreate = async () => {
-    if (!canCreate) return
+    if (!canCreate || !user) return
     setSaving(true)
     try {
-      const result = await createCalendarFeedToken({})
+      const result = await createCalendarFeedToken({}, { userId: user.id, role: user.role })
       setRawToken(result.rawToken)
       setHasToken(true)
       setCreatedAt(new Date().toISOString())
@@ -68,10 +70,10 @@ export function CalendarFeedControl() {
   }
 
   const handleRevoke = async () => {
-    if (!canRevoke || !hasToken) return
+    if (!canRevoke || !hasToken || !user) return
     setSaving(true)
     try {
-      const result = await revokeCalendarFeedToken(user?.id ? { userId: user.id } : {})
+      const result = await revokeCalendarFeedToken({ userId: user.id }, { userId: user.id, role: user.role, targetUserId: user.id })
       if (result.revoked) {
         setRawToken(null)
         setHasToken(false)

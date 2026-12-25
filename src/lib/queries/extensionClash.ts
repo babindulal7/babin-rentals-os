@@ -4,6 +4,8 @@ export interface ExtensionClashDetail {
   lineDescription: string
   assetTag?: string | null
   serial?: string | null
+  /** The clashing booking's id (uuid). The decision RPC needs this, not the display number. */
+  conflictingBookingId?: string | null
   conflictingBookingNo?: string | null
   detail: string
 }
@@ -71,7 +73,7 @@ export async function checkExtensionClash(
   // 2. Fetch active unit reservations for the current booking
   const { data: currentHolds, error: holdsError } = await supabase
     .from('inventory_reservations')
-    .select('id, asset_id, product_id, line_id')
+    .select('id, asset_id, product_id, qty')
     .eq('booking_id', bookingId)
     .is('released_at', null)
 
@@ -86,7 +88,7 @@ export async function checkExtensionClash(
   if (currentHolds.length === 0) {
     const { data: bookingLines, error: linesError } = await supabase
       .from('booking_lines')
-      .select('id, product_id, quantity')
+      .select('id, product_id, line_type')
       .eq('booking_id', bookingId)
       .is('voided_at', null)
 
@@ -94,7 +96,8 @@ export async function checkExtensionClash(
       throw new Error(`Failed to verify booking lines: ${linesError.message}`)
     }
 
-    if (bookingLines && bookingLines.length > 0) {
+    // A service has no stock and a sub-rental is the supplier's: neither ever holds a reservation.
+    if (bookingLines?.some((line) => line.product_id && line.line_type !== 'Sub-rental')) {
       // Confirmed booking has lines but zero active reservations — fail closed!
       throw new Error('Booking has active equipment lines but no active reservations found. Extension blocked until reservation status is reconciled.')
     }
@@ -135,6 +138,7 @@ export async function checkExtensionClash(
         directClashes.push({
           lineDescription: 'Unit hold conflict',
           assetTag: hold.asset_id,
+          conflictingBookingId: hold.booking_id,
           conflictingBookingNo: hold.booking_id,
           detail: `Reserved from ${start.toISOString().slice(0, 10)} to ${end.toISOString().slice(0, 10)}`,
         })
@@ -163,7 +167,7 @@ export async function checkExtensionClash(
       // Get all active holds for this product during the target extension
       const { data: otherHolds, error: otherError } = await supabase
         .from('inventory_reservations')
-        .select('id, booking_id, period')
+        .select('id, booking_id, period, qty')
         .eq('product_id', productId)
         .is('asset_id', null)
         .neq('booking_id', bookingId)
@@ -173,17 +177,24 @@ export async function checkExtensionClash(
         throw new Error(`Failed to query product reservations for ${product.name}: ${otherError?.message ?? 'Unknown error'}`)
       }
 
-      let conflictingQty = 0
+      const during: Array<{ start: number; end: number; qty: number }> = []
       for (const hold of otherHolds) {
         if (!hold.period) continue
         const [start, end] = parseTsRange(hold.period)
         if (oldDate < end && newDate > start) {
-          conflictingQty += 1
+          // One row can hold several units of a quantity item.
+          during.push({ start: Math.max(start.getTime(), oldDate.getTime()), end: end.getTime(), qty: Number(hold.qty ?? 1) })
           clashingBookingIds.add(hold.booking_id)
         }
       }
 
-      const ourQty = quantityHolds.filter((h) => h.product_id === productId).length
+      // Two bookings on different days can use the same units, so what counts is the most needed at one moment.
+      const conflictingQty = Math.max(0, ...during.map(({ start }) =>
+        during.reduce((sum, h) => (h.start <= start && start < h.end ? sum + h.qty : sum), 0)))
+
+      const ourQty = quantityHolds
+        .filter((h) => h.product_id === productId)
+        .reduce((sum, h) => sum + Number(h.qty ?? 1), 0)
       if (conflictingQty + ourQty > totalCap) {
         directClashes.push({
           lineDescription: `${product.name} capacity exceeded`,

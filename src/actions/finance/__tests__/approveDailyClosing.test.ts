@@ -39,14 +39,23 @@ const INPUT = {
   collectedOther: rs(0),
   receivables: rs(0),
   depositsHeld: rs(5825),
+  depositCashIn: rs(0),
+  depositCashOut: rs(0),
+  refundCashOut: rs(0),
   clientUuid: 'uuid-1',
 }
 
 /** `users` lookup returns a branch unless a test says otherwise. */
 function mockBranch(branch: string | null, error: { message: string } | null = null) {
-  asMock(supabase.from).mockReturnValue({
-    select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: branch ? { branch_id: branch } : null, error }) }) }),
-  })
+  asMock(supabase.from).mockImplementation((table: string) => ({
+    select: () => ({
+      eq: () => ({
+        maybeSingle: async () =>
+          // The earlier-attempt lookup finds nothing in these cases.
+          table === 'daily_closings_v' ? { data: null, error: null } : { data: branch ? { branch_id: branch } : null, error },
+      }),
+    }),
+  }))
 }
 
 beforeEach(() => {
@@ -97,6 +106,11 @@ describe('the write', () => {
     await run()
     const options = asMock(idempotentInsert).mock.calls[0]![2]
     expect(options.returningColumns).toBe('id, approved_at')
+  })
+
+  it('is never queued — a signature that reported failure must not land later', async () => {
+    await run()
+    expect(asMock(idempotentInsert).mock.calls[0]![2]).toMatchObject({ queueOnFailure: false })
   })
 
   it('carries the idempotency key so a double press is one closing', async () => {
@@ -185,5 +199,15 @@ describe('refusals — each says whether anything was written', () => {
        that does not exist. */
     asMock(idempotentInsert).mockResolvedValue({ data: { business_date: '2026-09-01' }, error: null })
     await expect(run()).rejects.toThrow(/NOT signed off/)
+  })
+})
+
+describe('APPROVE_DAILY_CLOSING — deposits in the drawer (R-1223.5, O-108)', () => {
+  it('stores deposits on their own lines, and accepts an expected figure below zero', async () => {
+    await approveDailyClosing({ ...INPUT, countedCash: rs(0), collectedCash: rs(0), depositCashIn: rs(500), depositCashOut: rs(2500), expectedCash: rs(-2000), variance: rs(2000) }, CTX)
+    expect(asMock(idempotentInsert).mock.calls.at(-1)?.[1]).toMatchObject({ collected_cash: 0, deposit_cash_in: 50_000, deposit_cash_out: 250_000, refund_cash_out: 0, expected_cash: -200_000 })
+  })
+  it('refuses an expected figure that is not the sum of its parts', async () => {
+    await expect(approveDailyClosing({ ...INPUT, depositCashIn: rs(500) }, CTX)).rejects.toThrow(/does not match the figures it is made of/)
   })
 })

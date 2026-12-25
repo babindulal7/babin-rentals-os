@@ -11,9 +11,10 @@ import { rupees } from '../../../lib/money'
 
 ;(globalThis as Record<string, unknown>)['IS_REACT_ACT_ENVIRONMENT'] = true
 
+const auth = vi.hoisted(() => ({ role: 'Owner' }))
 vi.mock('../../../lib/auth', () => ({
   useAuth: () => ({
-    user: { id: 'USR-001', name: 'Babin Shrestha', role: 'Owner' },
+    user: { id: 'USR-001', name: 'Babin Shrestha', role: auth.role },
   }),
 }))
 
@@ -65,8 +66,12 @@ describe('ReturnSettlementModal (Deposit Reconciliation & Damage Invoicing)', ()
     dayRateBasis: 'Equipment Day Rate',
     totalItemCount: 6,
     itemsWithIssues: [] as ReturnSettlementDamageItem[],
+    defaultRefundMethod: 'Cash',
     onConfirmSettlement: vi.fn(),
   }
+  const confirm = () => act(async () => {
+    Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.includes('Record Settlement'))?.click()
+  })
 
   it('renders deposit held tile and cleanly refunds full deposit when no issues', () => {
     act(() => {
@@ -232,6 +237,36 @@ describe('ReturnSettlementModal (Deposit Reconciliation & Damage Invoicing)', ()
       submitBtn?.click()
     })
     expect(document.body.querySelector('[role="alert"]')?.textContent).toContain('only Rs 5,000 is currently held')
+  })
+
+  it('holds the refund while the rental owes money until the Owner writes a reason (R-1223.4, O-114)', async () => {
+    const onConfirmSettlement = vi.fn()
+    act(() => root.render(<ReturnSettlementModal {...baseProps} rentalOwedPaisa={rupees(3390)} onConfirmSettlement={onConfirmSettlement} />))
+    await confirm()
+    expect(document.body.querySelector('[role="alert"]')?.textContent).toContain('still owes Rs 3,390')
+    expect(onConfirmSettlement).not.toHaveBeenCalled()
+    const reason = Array.from(document.body.querySelectorAll('label')).find((l) => l.textContent?.includes('Reason to refund before payment'))
+    act(() => setNativeValue(document.getElementById(reason!.htmlFor)!, 'Client pays the bill by transfer tomorrow'))
+    await confirm()
+    expect(onConfirmSettlement.mock.calls[0]?.[0]).toMatchObject({ refundMethod: 'Cash', owedReason: 'Client pays the bill by transfer tomorrow' })
+  })
+
+  it('offers no reason to anyone but the Owner', async () => {
+    auth.role = 'Accounts'
+    const onConfirmSettlement = vi.fn()
+    act(() => root.render(<ReturnSettlementModal {...baseProps} rentalOwedPaisa={rupees(3390)} onConfirmSettlement={onConfirmSettlement} />))
+    expect(document.body.textContent).not.toContain('Reason to refund before payment')
+    await confirm()
+    expect(onConfirmSettlement).not.toHaveBeenCalled()
+    auth.role = 'Owner'
+  })
+
+  it('asks how the refund is given back when the deposit does not say how it was paid', async () => {
+    const onConfirmSettlement = vi.fn()
+    act(() => root.render(<ReturnSettlementModal {...baseProps} defaultRefundMethod={null} onConfirmSettlement={onConfirmSettlement} />))
+    await confirm()
+    expect(document.body.querySelector('[role="alert"]')?.textContent).toContain('Choose how the deposit is given back')
+    expect(onConfirmSettlement).not.toHaveBeenCalled()
   })
 
   it('renders WhatsApp return receipt share button', () => {

@@ -67,6 +67,7 @@ interface Rel {
 
 const REL: Record<string, Rel> = {
   'bookings.clients': { kind: 'one', table: 'clients', fk: 'client_id' },
+  'bookings.clients_v': { kind: 'one', table: 'clients_v', fk: 'client_id' },
   'bookings.booking_lines': { kind: 'many', table: 'booking_lines', fk: 'booking_id' },
   'bookings.booking_lines_v': { kind: 'many', table: 'booking_lines_v', fk: 'booking_id' },
   'bookings.booking_crew_lines': { kind: 'many', table: 'booking_crew_lines', fk: 'booking_id' },
@@ -89,6 +90,7 @@ const REL: Record<string, Rel> = {
   'inventory_reservations.bookings': { kind: 'one', table: 'bookings', fk: 'booking_id' },
   'product_units_v.products_v': { kind: 'one', table: 'products_v', fk: 'product_id' },
   'invoices.clients': { kind: 'one', table: 'clients', fk: 'client_id' },
+  'invoices.clients_v': { kind: 'one', table: 'clients_v', fk: 'client_id' },
   'invoices.bookings': { kind: 'one', table: 'bookings', fk: 'booking_id' },
   'payments.clients': { kind: 'one', table: 'clients', fk: 'client_id' },
   'payments.bookings': { kind: 'one', table: 'bookings', fk: 'booking_id' },
@@ -280,7 +282,11 @@ function matchesOp(row: Row, op: Op): boolean {
     case 'or':
       return op.clauses.some((c) => {
         const v = get(row, c.col)
+        // PostgREST semantics: `col.is.null` matches a missing value, and SQL
+        // `<>` (neq) never matches NULL.
+        if (c.op === 'is') return v === null || v === undefined
         if (v === null || v === undefined) return false
+        if (c.op === 'neq') return String(v) !== c.pattern
         if (c.op === 'eq') return String(v) === c.pattern
         return ilikeToRegExp(c.pattern).test(String(v))
       })
@@ -399,7 +405,7 @@ export function createBuilder(table: string, hooks: EngineHooks): MockBuilderLik
           const col = c.slice(0, first).trim()
           const op = c.slice(first + 1, second).trim()
           const pattern = c.slice(second + 1)
-          if (op !== 'ilike' && op !== 'like' && op !== 'eq') {
+          if (op !== 'ilike' && op !== 'like' && op !== 'eq' && op !== 'neq' && !(op === 'is' && c.slice(second + 1).trim() === 'null')) {
             warnOnce(`.or() operator "${op}" is not supported — clause ignored`)
             return null
           }

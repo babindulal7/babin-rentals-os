@@ -8,7 +8,7 @@ import { PageBody } from '../../components/ui/PageBody'
 import { Unavailable } from '../../components/ui/Unavailable'
 import { useViewport } from '../../lib/device'
 import { formatMoney, parseMoney, type Paisa } from '../../lib/money'
-import { formatAd, toBs, formatBs, getBusinessToday } from '../../lib/bs'
+import { formatAd, toBs, formatBs } from '../../lib/bs'
 import { operationalToday } from '../../lib/queries/bookings'
 import { useAuth } from '../../lib/auth'
 import { canViewMoney, canApproveDailyClosing } from '../../lib/rbac'
@@ -63,7 +63,6 @@ export default function DailyClosing({ embedded = false }: { embedded?: boolean 
      of a closing worth rendering, so the guard is the screen, not the field. */
   const maySeeMoney = user ? canViewMoney(user.role) : false
 
-  const today = useMemo(() => getBusinessToday(), [])
   /*
    * ⛔ This was `today.toISOString()`, and every figure on the screen was a day
    * late. `getBusinessToday()` returns UTC midnight of the Kathmandu civil day,
@@ -74,7 +73,8 @@ export default function DailyClosing({ embedded = false }: { embedded?: boolean 
    * YESTERDAY, under a header naming today — and the operator signs this screen.
    *
    * `operationalToday()` names the day once, date-only, against the D4 setting.
-   * `today` is kept for the date pill: that is a label, and a label is civil.
+   * FIX 2026-12-23: the heading names this same day. It used the calendar date, so a closing
+   * signed between midnight and 06:00 was headed with the wrong day.
    */
   const dayAd = useMemo(() => operationalToday(), [])
 
@@ -125,18 +125,20 @@ export default function DailyClosing({ embedded = false }: { embedded?: boolean 
   const counted: Paisa | null = countRaw.trim() === '' ? null : parseMoney(countRaw)
   const countInvalid = countRaw.trim() !== '' && counted === null
 
-  const variance = figures ? varianceLine(figures.collected.cash, counted, formatMoney) : 'not counted'
+  const variance = figures ? varianceLine(figures.expectedCash, counted, formatMoney) : 'not counted'
 
   const varianceTone = useMemo(() => {
     if (!figures || counted === null) return 'is-uncounted'
-    const delta = counted - figures.collected.cash
+    const delta = counted - figures.expectedCash
     if (delta === 0) return 'is-balanced'
     if (delta > 0) return 'is-surplus'
     return 'is-deficit'
   }, [figures, counted])
 
-  const bsToday = toBs(today)
-  const dateLabel = bsToday ? `${formatAd(today)} · ${formatBs(bsToday)}` : formatAd(today)
+  // The day being signed, not the date on the wall: before 06:00 this closes the day before.
+  const closingDay = new Date(`${dayAd}T00:00:00Z`)
+  const bsClosing = toBs(closingDay)
+  const dateLabel = bsClosing ? `${formatAd(closingDay)} · ${formatBs(bsClosing)}` : formatAd(closingDay)
 
   /* The digest link, composed only when there is something honest to send. */
   const digestHref = useMemo(() => {
@@ -185,8 +187,8 @@ export default function DailyClosing({ embedded = false }: { embedded?: boolean 
              `dayAd` is an ISO timestamp. */
           businessDate: figures.dayAd.slice(0, 10),
           countedCash: counted,
-          expectedCash: figures.collected.cash,
-          variance: (counted - figures.collected.cash) as Paisa,
+          expectedCash: figures.expectedCash,
+          variance: (counted - figures.expectedCash) as Paisa,
           pickupsCount: figures.pickupsCount,
           returnsCount: figures.returnsCount,
           newCount: figures.newCount,
@@ -196,6 +198,9 @@ export default function DailyClosing({ embedded = false }: { embedded?: boolean 
           collectedOther: figures.collected.other,
           receivables: figures.receivablesTotal,
           depositsHeld: figures.depositsHeld,
+          depositCashIn: figures.drawer.depositCashIn,
+          depositCashOut: figures.drawer.depositCashOut,
+          refundCashOut: figures.drawer.refundCashOut,
           clientUuid: closingUuid,
         },
         { userId: user.id, role: user.role },
@@ -309,7 +314,12 @@ export default function DailyClosing({ embedded = false }: { embedded?: boolean 
               )}
 
               <div style={{ marginTop: 12 }}>
-                {row('Expected in the drawer', formatMoney(figures.collected.cash))}
+                {/* RULING 2026-12-23 (R-1223.5, O-108): deposits on their own lines, never in Collected (Law 5). */}
+                {row('Cash rental payments', formatMoney(figures.collected.cash))}
+                {row('Cash deposits received', formatMoney(figures.drawer.depositCashIn))}
+                {row('Cash deposits refunded', `− ${formatMoney(figures.drawer.depositCashOut)}`)}
+                {row('Cash payments refunded or corrected', mayApprove ? `− ${formatMoney(figures.drawer.refundCashOut)}` : 'Not shown to your role')}
+                {row('Expected in the drawer', formatMoney(figures.expectedCash))}
                 {row(
                   'Variance',
                   variance,
@@ -317,8 +327,15 @@ export default function DailyClosing({ embedded = false }: { embedded?: boolean 
                 )}
               </div>
 
+              {figures.drawer.withoutMethod > 0 && (
+                <p style={{ margin: '10px 0 0', fontSize: 'var(--t-meta)', color: 'var(--warn-text)', lineHeight: 1.45 }}>
+                  {formatMoney(figures.drawer.withoutMethod)} of deposits, refunds and corrections has no payment method recorded, so it
+                  is not counted as cash.
+                </p>
+              )}
+
               <p style={{ margin: '10px 0 0', fontSize: 'var(--t-meta)', color: 'var(--muted)', lineHeight: 1.45 }}>
-                The count is compared against cash alone. Bank, card and wallet takings are not in the drawer, so
+                Deposits are the client’s money, so they are counted in the drawer but not in Collected. The count is compared against cash alone. Bank, card and wallet takings are not in the drawer, so
                 including them would produce a variance nobody could act on.
               </p>
             </Card>

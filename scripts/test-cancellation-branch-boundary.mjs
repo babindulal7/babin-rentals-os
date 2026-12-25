@@ -197,9 +197,15 @@ try {
       await asActor(owner, async () => assert.equal((await call(id, overload)).rows[0].result.success, true))
       assert.equal((await snapshot(id)).booking.cancelled_by, owner)
     })
+    // RULING 2026-12-23 (R-1223.1): floor staff may cancel an approved booking, in their own branch only.
+    await check(`WarehouseB can cancel a confirmed booking of its own branch (${overload})`, async () => {
+      const id = await booking(clientB, branchB)
+      await asActor(ids.WarehouseB, async () => assert.equal((await call(id, overload)).rows[0].result.success, true))
+      assert.equal((await snapshot(id)).booking.cancelled_by, ids.WarehouseB)
+    })
     for (const role of ['WarehouseB','DriverA','Client']) {
       await check(`${role} denied without mutation (${overload})`, async () => {
-        const id = await booking(clientA, role === 'WarehouseB' ? branchB : branchA)
+        const id = await booking(clientA, branchA)
         const before = await snapshot(id)
         await asActor(ids[role], async () => assert.rejects(call(id, overload), error => error.code === '42501'))
         assert.deepEqual(await snapshot(id), before)

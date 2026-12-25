@@ -97,6 +97,13 @@ describe('live read', () => {
   })
 })
 
+describe('a request once priced at Rs 50,000 or more (O-98)', () => {
+  it('needs the Owner even after the price is lowered', async () => {
+    db.tables['purchase_requests_v']!.data = [{ ...purchase, total_estimated_cost: 40000, owner_decision_required: true }]
+    expect((await load('purchase_request')).requiredLevel).toBe('Owner')
+  })
+})
+
 describe('who may decide matches the database', () => {
   it.each(['Admin', 'Accounts', 'Coordinator'] as const)('%s is not offered damage or purchases', async (role) => {
     for (const item of await fetchApprovals()) expect(canUserApprove(item, role, 'x').allowed).toBe(false)

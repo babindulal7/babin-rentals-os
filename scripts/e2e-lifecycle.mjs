@@ -150,6 +150,16 @@ async function as(role, fn) {
   }
 }
 
+/** Inside a server function: the database owner writes, for this signed-in person (0360 refuses the same write from a browser). */
+async function asServerFor(role, fn) {
+  await db.exec(`select set_config('app.current_user_id', '${U[role]}', false);`)
+  try {
+    return await fn()
+  } finally {
+    await db.exec("select set_config('app.current_user_id', '', false);")
+  }
+}
+
 /** Run as anonymous public visitor: the role `anon`. */
 async function asAnon(fn) {
   await db.exec(`set role anon;
@@ -461,6 +471,16 @@ async function createBooking(spec) {
 }
 
 /** One stage transition, as `applyBookingTransition` writes it. */
+/** The drawn image a signature must carry (0351), recorded the way the signing screen records it. */
+async function signatureImage(sessionId, uid) {
+  const file = crypto.randomUUID()
+  await q(`insert into evidence_files(id,client_uuid,content_hash,storage_path,original_filename,media_type,format,size_bytes,category,created_by)
+    values($1,$1,$2,$2,'signature.png','Image','png',900,'Client Documents',$3)`, [file, file, uid])
+  await q(`insert into evidence_references(client_uuid,evidence_file_id,operation_stage,session_id,booking_id,created_by)
+    select gen_random_uuid(),$1,'Pickup',id,booking_id,$3 from operation_sessions where id=$2`, [file, sessionId, uid])
+  return file
+}
+
 async function transition(key, from, to, actor, extra = {}) {
   await q(
     `insert into booking_stage_transitions
@@ -526,9 +546,9 @@ async function actionHandoverRental({ key, actor, signerName = 'Lifecycle Client
     [bookingId, handoverSessionId, U[actor]],
   )
   await q(
-    `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-     values (gen_random_uuid(), $1, 'Receiver', $2, now(), 'iPad-1', true, $3)`,
-    [handoverSessionId, signerName, U[actor]],
+    `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+     values (gen_random_uuid(), $1, 'Receiver', $2, now(), 'iPad-1', true, $3, $4)`,
+    [handoverSessionId, signerName, U[actor], await signatureImage(handoverSessionId, U[actor])],
   )
   await transition(key, 'Packed', 'On Rent', actor, { reason })
   await q(`update operation_sessions set state = 'Completed' where id = $1`, [handoverSessionId])
@@ -846,9 +866,17 @@ const STEPS = [
         // Cancellation guard checks at Packed
         await undone(async () => {
           await refuses(
-            'cancel at Packed by Warehouse is refused',
+            'a direct edit that cancels is refused (AUD-002)',
             `update bookings set cancelled_at = now(), cancellation_reason = 'Cancelled by warehouse staff without manager authorization' where id = $1`,
             [bookingIds.a],
+            /gate\.cancel\.recorded_only/,
+          )
+        })
+        await undone(async () => {
+          await refuses(
+            'cancel at Packed by Warehouse is refused',
+            'select cancel_booking($1::jsonb)',
+            [JSON.stringify({ booking_id: bookingIds.a, reason: 'Cancelled by warehouse staff without manager authorization' })],
             /gate\.cancel\.stage_too_late/,
           )
         })
@@ -932,8 +960,8 @@ const STEPS = [
         })
         await savePhoto(UNITS[1])
         // With T2-19, flagged return also requires signature or refusal
-        await q(`insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-          values (gen_random_uuid(), $1, 'Returning person', 'Returning Courier', now(), 'Web', true, $2)`, [session, actor])
+        await q(`insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+          values (gen_random_uuid(), $1, 'Returning person', 'Returning Courier', now(), 'Web', true, $2, $3)`, [session, actor, await signatureImage(session, actor)])
         await as('Warehouse', () => q(complete, [session]))
         assertEq(await one('select state from operation_sessions where id = $1', [session]), 'Completed', 'both unit photos allow completion')
       } finally {
@@ -1138,8 +1166,8 @@ const STEPS = [
       }
       assert(closeWithOpenCaseRefused, 'booking closed while open cases were still pending')
 
-      /* Manager resolves the missing item case so the booking can lawfully close */
-      await as('Manager', async () => {
+      /* The Owner resolves the missing item case so the booking can lawfully close: approvals are the Owner's here (R-22.8). */
+      await as('Owner', async () => {
         await q(
           `update cases set status = 'Resolved', settled_at = now() where linked_booking_id = $1 and type = 'Missing'`,
           [bookingIds.a],
@@ -1257,6 +1285,78 @@ const STEPS = [
   },
 
   {
+    id: 'L14a',
+    title: 'A suspended portal user and a staff account sharing a client\'s email see no client rows (RC-16, 0330)',
+    expect: 'green',
+    async run() {
+      const SUSPENDED_AUTH = '00000000-0000-4000-8000-00000000e00a'
+      const MIRROR_AUTH = '00000000-0000-4000-8000-00000000e00b'
+      const SUSPENDED_EMAIL = 'lifecycle-suspended@babinrentals.test'
+      const MIRROR_EMAIL = 'lifecycle-mirror@babinrentals.test'
+      // Everything this case writes is rolled back, so the later cases see the seed unchanged.
+      await q('begin')
+      try {
+        await q(
+          `insert into auth.users (id, email, email_confirmed_at)
+           values ($1, $2, now()), ($3, $4, now())
+           on conflict (id) do nothing`,
+          [SUSPENDED_AUTH, SUSPENDED_EMAIL, MIRROR_AUTH, MIRROR_EMAIL],
+        )
+        await q(
+          `insert into users (id, client_uuid, employee_code, email, full_name, mobile, primary_role, branch_id, is_active, created_by)
+           values ($1, gen_random_uuid(), 'LC-S01', $2, 'Lifecycle Suspended', '+9779800000097', 'Client', $3, true, $1),
+                  ($4, gen_random_uuid(), 'LC-M01', $5, 'Lifecycle Mirror Staff', '+9779800000096', 'Warehouse', $3, true, $4)
+           on conflict (id) do nothing`,
+          [SUSPENDED_AUTH, SUSPENDED_EMAIL, BRANCH, MIRROR_AUTH, MIRROR_EMAIL],
+        )
+        // The suspended identity is bound to CLIENT. Its portal row is Deactivated (portal_user_status),
+        // which is the product's suspended state.
+        await q(
+          `insert into portal_users (client_uuid, client_id, auth_user_id, email, status, self_registered_at, deactivated_at)
+           values (gen_random_uuid(), $1, $2, $3, 'Deactivated', now(), now())`,
+          [CLIENT, SUSPENDED_AUTH, SUSPENDED_EMAIL],
+        )
+        // auth_client_id's email branch matches clients.email to the identity's email. Put the
+        // suspended identity's email on CLIENT, and the staff email on OTHER_CLIENT.
+        await q('update clients set email = $1 where id = $2', [SUSPENDED_EMAIL, CLIENT])
+        await q('update clients set email = $1 where id = $2', [MIRROR_EMAIL, OTHER_CLIENT])
+        // A message row on another client's booking. CLIENT must not reach it through the view,
+        // and the base table stays closed to the Client role (0319).
+        const otherBooking = await one('select id from bookings where client_id = $1 order by created_at limit 1', [OTHER_CLIENT])
+        await q(
+          `insert into client_message_events (booking_id, event_type, channel, due_at) values ($1, 'pickup_reminder', 'email', now())`,
+          [otherBooking],
+        )
+        await as('Client', async () => {
+          assertEq(
+            Number(await one(
+              'select count(*) from client_message_events_client_v e join bookings b on b.id = e.booking_id where b.client_id = $1',
+              [OTHER_CLIENT],
+            )),
+            0,
+            'A client cannot read another client\'s message rows through the view',
+          )
+          assertEq(Number(await one('select count(*) from client_message_events')), 0, 'A client cannot read the base message table (0319)')
+        })
+
+        await as(SUSPENDED_AUTH, async () => {
+          assertEq(await one('select public.auth_client_id()'), null, 'A suspended portal identity resolves to no client')
+          assertEq(Number(await one('select count(*) from clients where id = $1', [CLIENT])), 0, 'A suspended portal user cannot see their client row')
+          assertEq(Number(await one('select count(*) from bookings where client_id = $1', [CLIENT])), 0, 'A suspended portal user cannot see their client bookings')
+          assertEq(Number(await one('select count(*) from client_message_events_client_v')), 0, 'A suspended portal user cannot see client message rows')
+        })
+
+        await as(MIRROR_AUTH, async () => {
+          assertEq(await one('select public.auth_client_id()'), null, 'A staff account with a client\'s email resolves to no client')
+          assertEq(Number(await one('select count(*) from client_message_events_client_v')), 0, 'A staff account with a client\'s email sees no client message rows')
+        })
+      } finally {
+        await q('rollback')
+      }
+    },
+  },
+
+  {
     id: 'L14',
     title: 'Client portal user sees only their own rows, never another client\'s',
     expect: 'green',
@@ -1361,8 +1461,12 @@ const STEPS = [
         }
       })
 
+      // A browser cannot void by editing the row at all, whoever is signed in (0360, AUD-008).
+      await as('Owner', () => refuses('void by a direct edit',
+        "update invoices set status = 'Void', void_reason = 'Cancelled by client agreement' where id = $1", [invoiceId], /gate\.invoice\.ledger_field/))
+
       // 2. Void without reason (or reason < 10 chars) by Accounts is refused (gate.invoice.void_reason)
-      await as('Accounts', async () => {
+      await asServerFor('Accounts', async () => {
         await refuses(
           'void without reason',
           "update invoices set status = 'Void' where id = $1",
@@ -1378,7 +1482,7 @@ const STEPS = [
       })
 
       // 3. Void of a paid invoice without a credit note is refused (gate.invoice.void_paid)
-      await as('Accounts', async () => {
+      await asServerFor('Accounts', async () => {
         await refuses(
           'void of paid invoice without credit note',
           "update invoices set status = 'Void', void_reason = 'Customer requested full refund' where id = $1",
@@ -1397,7 +1501,7 @@ const STEPS = [
           [invoiceId, U.Accounts],
         )
       })
-      await as('Accounts', async () => {
+      await asServerFor('Accounts', async () => {
 
         await q(
           `update invoices
@@ -1414,7 +1518,7 @@ const STEPS = [
       assert(voidRow.voided_at !== null, 'voided_at was stamped by trigger')
 
       // 5. Unvoiding or modifying voided invoice is refused (gate.invoice.void_immutable)
-      await as('Accounts', async () => {
+      await asServerFor('Accounts', async () => {
         await refuses(
           'unvoiding voided invoice',
           "update invoices set status = 'Draft' where id = $1",
@@ -1550,7 +1654,7 @@ const STEPS = [
           'Admin setting role to Admin',
           "update users set primary_role = 'Admin' where id = $1",
           [U.Coordinator],
-          /gate\.users\.role_ceiling/,
+          /gate\.users\.role_ceiling|permission denied for table users/,
         )
       })
 
@@ -1664,30 +1768,45 @@ const STEPS = [
     async run() {
       /* Keep the probe reversible: this proves the ledger guard without changing
          the settled lifecycle record L10/L11 established above. */
+      const paymentId = await as('Owner', () => one(
+        `select id from payments where booking_id = $1 and amount = 300000 order by created_at limit 1`,
+        [bookingIds.a],
+      ))
+      assert(paymentId !== null, 'L19 needs L10\'s Rs 3,000 receipt.')
+
+      // RC-21 (0362): Manager cannot directly execute a payment reversal.
+      await undone(async () => {
+        await as('Manager', () => refuses(
+          'Manager direct insert into payment_reversals (Owner-only execution, 0362)',
+          `insert into payment_reversals
+             (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
+           values (gen_random_uuid(), 'REV-L19-DENY', $1, 250000, 'Manager direct attempt (refusal probe, Owner-only execution)', $2, $2)`,
+          [paymentId, U.Manager],
+          /row-level security/i,
+        ))
+      })
+
+      // RC-21 (0362): Manager reversal request requires >= 10-char reason.
+      await undone(async () => {
+        await as('Manager', () => refuses(
+          'Manager reversal request with short reason',
+          `select request_payment_reversal(gen_random_uuid(), $1, 250000, 'too short')`,
+          [paymentId],
+          /reason_short|at least 10 characters/i,
+        ))
+      })
+
+      // RC-21 (0362): Manager reversal request with valid reason succeeds, and Owner executes reversal up to ceiling.
       await undone(async () => {
         await as('Manager', async () => {
-          const paymentId = await one(
-            `select id from payments where booking_id = $1 and amount = 300000 order by created_at limit 1`,
-            [bookingIds.a],
+          const reqRes = await one(
+            `select request_payment_reversal(gen_random_uuid(), $1, 250000, 'Manager requesting partial reversal for client return')`,
+            [paymentId],
           )
-          assert(paymentId !== null, 'L19 needs L10\'s Rs 3,000 receipt.')
-          await refuses(
-            'Manager inserting a payment reversal (R-1220.5 / OS-035 Owner-only)',
-            `insert into payment_reversals
-               (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
-             values (gen_random_uuid(), 'REV-L19-DENY', $1, 10000, 'Should be denied under R-1220.5', $2, $2)`,
-            [paymentId, U.Manager],
-            /row-level security/i,
-          )
+          assertEq(reqRes.status, 'requested', 'Manager reversal request recorded and routed to Owner')
         })
 
         await as('Owner', async () => {
-          const paymentId = await one(
-            `select id from payments where booking_id = $1 and amount = 300000 order by created_at limit 1`,
-            [bookingIds.a],
-          )
-          assert(paymentId !== null, 'L19 needs L10\'s Rs 3,000 receipt.')
-
           await q(
             `insert into payment_reversals
                (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
@@ -1832,9 +1951,9 @@ const STEPS = [
           )
         }
         await q(
-          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-           values (gen_random_uuid(), $1, 'Receiver', 'Lifecycle Client Signer', now(), 'iPad-1', true, $2)`,
-          [handoverSessionId, U.Warehouse],
+          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+           values (gen_random_uuid(), $1, 'Receiver', 'Lifecycle Client Signer', now(), 'iPad-1', true, $2, $3)`,
+          [handoverSessionId, U.Warehouse, await signatureImage(handoverSessionId, U.Warehouse)],
         )
         await transition('cons', 'Packed', 'On Rent', 'Warehouse')
       })
@@ -2521,7 +2640,163 @@ const STEPS = [
       assertEq(result.held, 5000, 'the deposit is still held after the skip ΓÇö no money moved (Law 5)')
     },
   },
+  {
+    id: 'L184',
+    title: 'purchase requests: nobody approves their own, on any write path (0350; P7, T-10)',
+    expect: 'green',
+    async run() {
+      const self = /gate\.purchase\.self_approval/
+      const bound = /gate\.purchase\.identity/
+      const product = await one('select id from products order by created_at limit 1')
+      const insert = `insert into purchase_requests (client_uuid, pr_no, product_id, quantity, estimated_unit_cost, total_estimated_cost, status, requested_by, created_by, updated_by)
+        values (gen_random_uuid(), $1, $2, 1, 100, 100, $3::purchase_request_status, $4, $4, $4) returning id`
+      const params = (status, who) => [`L184-${crypto.randomUUID().slice(0, 8)}`, product, status, who]
+      const move = 'update purchase_requests set status = $2::purchase_request_status where id = $1'
+      for (const role of ['Manager', 'Owner']) {
+        await undone(async () => {
+          // A request raised in someone else's name is still recorded as the session's own.
+          const id = await as(role, async () => (await q(insert, params('Submitted', U.Coordinator))).rows[0].id)
+          assertEq(await one('select requested_by from purchase_requests where id = $1', [id]), U[role], `${role} cannot raise in another name`)
+          await as(role, () => refuses(`${role} approves their own request`, move, [id, 'Approved'], self))
+        })
+        await undone(() => as(role, () => refuses(`${role} inserts their own request already approved`, insert, params('Approved', U[role]), self)))
+        await undone(async () => {
+          const id = (await q(insert, params('Submitted', U[role]))).rows[0].id
+          await as(role, () => refuses(`${role} renames the requester`, 'update purchase_requests set requested_by = $2 where id = $1', [id, U.Coordinator], bound))
+        })
+        await undone(async () => {
+          const id = (await q(insert, params('Submitted', U[role]))).rows[0].id
+          await as(role, () => refuses(`${role} orders their own unapproved request`, move, [id, 'Ordered'], self))
+        })
+      }
+      await undone(async () => {
+        const id = (await q(insert, params('Submitted', U.Coordinator))).rows[0].id
+        await as('Manager', () => q('update purchase_requests set status = $2::purchase_request_status, approved_by = $3 where id = $1', [id, 'Approved', U.Owner]))
+        assertEq(await one('select approved_by from purchase_requests where id = $1', [id]), U.Manager, 'the approver is the session, not the typed name')
+        assert(
+          Number(await one("select count(*) from audit_events where table_name = 'purchase_requests' and record_id = $1 and actor_id = $2", [id, U.Manager])) >= 1,
+          'the approval left no audit row for the approver',
+        )
+        await as('Owner', () => refuses('a second approver overwrites the first', 'update purchase_requests set status = $2::purchase_request_status, approved_by = $3 where id = $1', [id, 'Approved', U.Owner], /gate\.purchase\.approver_fixed/))
+      })
+      // Editing approved content is a new decision: the requester cannot make it on their own request.
+      await undone(async () => {
+        const id = (await q(insert, params('Submitted', U.Owner))).rows[0].id
+        await as('Manager', () => q(move, [id, 'Approved']))
+        await as('Owner', () => refuses('the requester re-decides their own approved request', 'update purchase_requests set quantity = 2 where id = $1', [id], self))
+      })
+      // No function writes this table, so a definer RPC cannot step around the browser-session rule.
+      assertEq(
+        Number(await one("select count(*) from pg_proc where prosrc ~* '(insert into|update)\\s+(public\\.)?purchase_requests\\M'")),
+        0,
+        'a function now writes purchase_requests and must enforce self-approval itself',
+      )
+    },
+  },
+
+  {
+    id: 'L185',
+    title: 'a signature counts only with its own image: missing, borrowed, edited and receiver-less are refused (0351)',
+    expect: 'green',
+    async run() {
+      const missing = /gate\.signature\.image_missing/
+      const invalid = /gate\.signature\.image_invalid/
+      const sealed = /gate\.signature\.immutable/
+      await undone(async () => {
+        const id = bookingIds.c, session = crypto.randomUUID()
+        await as('Warehouse', () => actionPackRental({ key: 'c', actor: 'Warehouse', units: [{ id: UNITS[0], serial: 'SN-C1' }] }))
+        await q(`insert into operation_sessions(id,client_uuid,booking_id,operation,session_no,state,delivery_method,warehouse_staff_id,created_by,government_id_verified,booking_authorization_verified)
+          values($1,gen_random_uuid(),$2,'Handover',1,'In Progress','Client Pickup',$3,$3,true,true)`, [session, id, U.Warehouse])
+        await q(`insert into handover_lines(client_uuid,booking_line_id,state,qty_required,first_session_id,completed_session_id,created_by)
+          select gen_random_uuid(),id,'Picked Up',qty,$1,$1,$2 from booking_lines where booking_id=$3 limit 1`, [session, U.Warehouse, id])
+        const otherSession = crypto.randomUUID()
+        await q(`insert into operation_sessions(id,client_uuid,booking_id,operation,session_no,state,delivery_method,warehouse_staff_id,created_by)
+          values($1,gen_random_uuid(),$2,'Handover',9,'In Progress','Client Pickup',$3,$3)`, [otherSession, bookingIds.a, U.Warehouse])
+        const image = async (over = {}) => {
+          const f = { by: U.Warehouse, type: 'Image', format: 'png', size: 900, booking: id, removed: false, ...over }
+          const file = crypto.randomUUID()
+          await q(`insert into evidence_files(id,client_uuid,content_hash,storage_path,original_filename,media_type,format,size_bytes,category,created_by,removed_at,removed_by,removal_reason)
+            values($1,$1,$6,'s/'||$6,'sig.png',$2::evidence_media_type,$3,$4,'Client Documents',$5,case when $7::boolean then now() end,case when $7::boolean then $5::uuid end,case when $7::boolean then 'test' end)`,
+            [file, f.type, f.format, f.size, f.by, file, f.removed])
+          if (f.booking) await q(`insert into evidence_references(client_uuid,evidence_file_id,operation_stage,session_id,booking_id,created_by)
+            values(gen_random_uuid(),$1,'Pickup',$4,$2,$3)`, [file, f.booking, f.by, f.booking === id ? session : otherSession])
+          return file
+        }
+        const sign = `insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by,signature_evidence_file_id)
+          values(gen_random_uuid(),$1,$2::signature_role,'Asha Receiver',$3,'test',true,$4,$5)`
+        const at = new Date().toISOString()
+        const args = (file, role = 'Receiver', when = at) => [session, role, when, U.Warehouse, file]
+        const onRent = `insert into booking_stage_transitions(client_uuid,booking_id,branch_id,from_stage,to_stage,actor_id,actor_role,occurred_at,reason)
+          values(gen_random_uuid(),$1,$2,'Packed','On Rent',$3,'Warehouse',now(),'Signature gate verification')`
+        // A refused statement aborts the transaction, so each attempt gets its own savepoint.
+        const reject = (role, what, text, params, matcher) => as(role, async () => {
+          await q('savepoint sig')
+          try { await refuses(what, text, params, matcher) }
+          finally { await q('rollback to savepoint sig'); await q('release savepoint sig') }
+        })
+        const refused = (what, params, matcher) => reject('Warehouse', what, sign, params, matcher)
+
+        await refused('a typed name alone', args(null), missing)
+        await refused('a file that does not exist', args(crypto.randomUUID()), invalid)
+        await refused('an empty image', args(await image({ size: 0 })), invalid)
+        await refused('a document, not an image', args(await image({ type: 'Document', format: 'pdf' })), invalid)
+        await refused('a removed image', args(await image({ removed: true })), invalid)
+        await refused('another person’s upload', args(await image({ by: U.Owner })), invalid)
+        await refused('an image of another booking', args(await image({ booking: bookingIds.a })), invalid)
+        await refused('an unlinked image', args(await image({ booking: null })), invalid)
+        await refused('a time in the future', args(await image(), 'Receiver', new Date(Date.now() + 3600_000).toISOString()), /gate\.signature\.time/)
+
+        await as('Warehouse', () => q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by)
+          values(gen_random_uuid(),$1,'Warehouse staff','Floor',now(),'test',false,$2)`, [session, U.Warehouse]))
+        await reject('Warehouse', 'the staff sign-off alone releases nothing', onRent, [id, BRANCH, U.Warehouse], /gate\.handover\.receiver_unsigned/)
+
+        const good = await image()
+        await as('Warehouse', () => q(sign, args(good)))
+        const row = await one(`select id from signatures where session_id=$1 and signature_role='Receiver'`, [session])
+        assert(Number(await one(`select count(*) from audit_events where table_name='signatures' and record_id=$1 and actor_id=$2`, [row, U.Warehouse])) === 1, 'no audit row for the signature')
+        await refused('one image reused for a second signer', args(good, 'Driver'), invalid)
+        const other = await image()
+        await reject('Warehouse', 'the image is swapped', 'update signatures set signature_evidence_file_id=$2 where id=$1', [row, other], sealed)
+        await reject('Warehouse', 'the signer is renamed', `update signatures set signer_name='Someone else' where id=$1`, [row], sealed)
+        await reject('Warehouse', 'the signature is deleted', 'delete from signatures where id=$1', [row], /permission denied|gate\.signature\.immutable/)
+        await reject('Owner', 'the signed image is rewritten', `update evidence_files set storage_path='s/other' where id=$1`, [good], sealed)
+        await as('Warehouse', () => q(onRent, [id, BRANCH, U.Warehouse]))
+      })
+    },
+  },
 ]
+
+STEPS.push({
+  id: 'L186',
+  title: 'RC-20: crew pay (TDS, net, payout notes) is not readable from the base tables; Coordinator sees none of it; a payment reversal is audited (Law 6, K-a, P6)',
+  expect: 'green',
+  run: async () => {
+    for (const table of ['crew_bookings', 'crew_assignments']) {
+      for (const column of ['tds_rate_percent', 'tds_amount', 'net_payout', 'payout_notes']) {
+        assertEq(
+          await one(`select has_column_privilege('authenticated', 'public.${table}', '${column}', 'select')`),
+          false,
+          `signed-in users cannot read ${table}.${column} directly (0352)`,
+        )
+      }
+      assert(
+        String(await one(`select pg_get_viewdef('public.${table}_v'::regclass)`)).includes('crew_payout_visible'),
+        `${table}_v masks pay with the payout roles only (0352)`,
+      )
+    }
+    for (const role of ['Owner', 'Admin', 'Manager', 'Accounts']) {
+      await as(role, async () => assertEq(await one('select crew_payout_visible()'), true, `${role} sees crew pay`))
+    }
+    for (const role of ['Coordinator', 'Warehouse', 'Technician', 'Driver', 'Client']) {
+      await as(role, async () => assertEq(await one('select crew_payout_visible()'), false, `${role} does not see crew pay`))
+    }
+    assertEq(
+      Number(await one("select count(*) from pg_trigger where tgname = 'trg_audit_payment_reversals' and tgrelid = 'public.payment_reversals'::regclass")),
+      1,
+      'payment reversals write an audit row (0349)',
+    )
+  },
+})
 
 // O16-3: exercise the real audited writer, not a mocked browser response.
 STEPS.push({
@@ -2594,8 +2869,8 @@ STEPS.push({
           values($1,$2,$3,'Handover','In Progress','Client Pickup',$4,$4,true,true)`, [session,key,id,U.Warehouse])
         await q(`insert into handover_lines(client_uuid,booking_line_id,state,qty_required,first_session_id,completed_session_id,created_by)
           select gen_random_uuid(),id,'Picked Up',qty,$1,$1,$2 from booking_lines where booking_id=$3 limit 1`, [session,U.Warehouse,id])
-        await q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by)
-          values(gen_random_uuid(),$1,'Receiver','Test receiver',now(),'test',true,$2)`, [session,U.Warehouse])
+        await q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by, signature_evidence_file_id)
+          values(gen_random_uuid(),$1,'Receiver','Test receiver',now(),'test',true,$2, $3)`, [session,U.Warehouse, await signatureImage(session, U.Warehouse)])
       })
       await reject('Warehouse', 'unfinished handover without its transition cannot be sealed',
         'select finish_handover_after_transition($1,$2)', [id,session], /cannot be verified/i)
@@ -2943,9 +3218,9 @@ STEPS.push({
           [hlLineId, handoverSessionId, U.Warehouse],
         )
         await q(
-          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-           values (gen_random_uuid(), $1, 'Receiver', 'Gate1 Test Signer', now(), 'iPad-1', true, $2)`,
-          [handoverSessionId, U.Warehouse],
+          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+           values (gen_random_uuid(), $1, 'Receiver', 'Gate1 Test Signer', now(), 'iPad-1', true, $2, $3)`,
+          [handoverSessionId, U.Warehouse, await signatureImage(handoverSessionId, U.Warehouse)],
         )
       })
 
@@ -3184,9 +3459,9 @@ STEPS.push({
           [hlLineId, handoverSessionId, U.Warehouse],
         )
         await q(
-          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-           values (gen_random_uuid(), $1, 'Receiver', 'Collateral Test Signer', now(), 'iPad-1', true, $2)`,
-          [handoverSessionId, U.Warehouse],
+          `insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+           values (gen_random_uuid(), $1, 'Receiver', 'Collateral Test Signer', now(), 'iPad-1', true, $2, $3)`,
+          [handoverSessionId, U.Warehouse, await signatureImage(handoverSessionId, U.Warehouse)],
         )
       })
 
@@ -3677,7 +3952,7 @@ STEPS.push({
 
       // 2. An attempt to reserve the unit with open finding is refused by validate_unit_reservability()
       const lineId = (await q(`select id from booking_lines where booking_id = $1 limit 1`, [bookingIds.a])).rows[0].id
-      await as('Coordinator', async () => {
+      await asServerFor('Coordinator', async () => {
         await q('savepoint reserve_damage_probe')
         try {
           await refuses(
@@ -3743,7 +4018,7 @@ STEPS.push({
       })
 
       // 8. Reserving the unit now succeeds
-      await as('Coordinator', async () => {
+      await asServerFor('Coordinator', async () => {
         const resId = crypto.randomUUID()
         await q(
           `insert into inventory_reservations (id, client_uuid, booking_id, booking_line_id, asset_id, period, created_by)
@@ -4268,7 +4543,7 @@ STEPS.push({
       // 6. Immutability verification: later payout with different rate (or rate change) does not alter past stored payout
       await as('Owner', async () => {
         const past = await one(
-          `select tds_amount from crew_bookings where id = $1`,
+          `select tds_amount from crew_bookings_v where id = $1`,
           [crewBookingId],
         )
         assertEq(Number(past), 1500, 'past payout tds_amount remains 1500')
@@ -5898,7 +6173,7 @@ STEPS.push({
 
 STEPS.push({
   id: 'L67',
-  title: 'extend_booking succeeds with no Draft invoice and leaves a numbered invoice untouched (T3-14b regression, 0205)',
+  title: 'extending a rental whose bill is numbered bills the added day on an additional bill and leaves the numbered one untouched (T3-14b, 0205; R-1223.3, 0363)',
   expect: 'green',
   run: async () => {
     /* The Draft made at Confirm (W15) is numbered on full payment (W16). Once it is, the
@@ -5950,7 +6225,15 @@ STEPS.push({
     })
     assertEq(result.success, true, 'extend_booking succeeded although the booking has no Draft invoice')
     assertEq(result.days_added, 1, 'one day added')
-    assert(result.invoice_resync === null, 'no Draft, so nothing was re-synced (invoice_resync is null)')
+    // RULING 2026-12-23 (R-1223.3, O-110): the added day is no longer free; it goes on an additional bill.
+    const added = (await q(
+      "select status::text, additional_to, subtotal::numeric from invoices where booking_id = $1 and id <> $2 and status <> 'Void'",
+      [bookingIds.ext_nodraft, invoiceId],
+    )).rows
+    assertEq(added.length, 1, 'one additional bill')
+    assertEq(added[0].status, 'Draft', 'the additional bill waits for its payment before it is numbered')
+    assertEq(added[0].additional_to, invoiceId, 'it names the bill it adds to')
+    assertEq(Number(added[0].subtotal), 350000, 'it bills one more day, and only that')
 
     const newReturnAt = await one('select return_at from bookings where id = $1', [bookingIds.ext_nodraft])
     const diffMs = new Date(newReturnAt).getTime() - new Date('2105-08-03T04:00:00Z').getTime()
@@ -8010,7 +8293,7 @@ STEPS.push({
 })
 
 STEPS.push({
-  id: 'L68',
+  id: 'L68b',
   title: 'Tags on bookings: Coordinator sets tags, Warehouse refused, case-insensitive deduplication, tags never change stage or money (T3-25, B16, B55)',
   expect: 'green',
   run: async () => {
@@ -8381,7 +8664,7 @@ STEPS.push({
     let bookingId
     let downtimeId
 
-    await as('Owner', async () => {
+    await asServerFor('Owner', async () => {
       const clientCode = await one("select next_document_number('client')")
       const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
         values (gen_random_uuid(), '${clientCode}', 'L72 Downtime Client', '+9779800009972', 'Active', '${U.Owner}')
@@ -8419,7 +8702,7 @@ STEPS.push({
     // 2. Lifecycle assert: "a booking over a downtime is refused"
     let bookingOverDowntimeRefused = false
     try {
-      await as('Owner', async () => {
+      await asServerFor('Owner', async () => {
         const dummyLineId = (await q(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
           values (gen_random_uuid(), '${bookingId}', 'Equipment', '${productId}', 'Downtime test camera', 1, 3, 3500, '${U.Owner}')
           returning id`)).rows[0].id
@@ -8462,7 +8745,7 @@ STEPS.push({
     })
 
     // Now booking unit A over those exact dates succeeds
-    await as('Owner', async () => {
+    await asServerFor('Owner', async () => {
       const lineId = (await q(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
         values (gen_random_uuid(), '${bookingId}', 'Equipment', '${productId}', 'Downtime test camera', 1, 3, 3500, '${U.Owner}')
         returning id`)).rows[0].id
@@ -9087,8 +9370,8 @@ STEPS.push({
           values (gen_random_uuid(), 'Return inspection', '${returnLine}', '${UNITS[0]}', 'Damaged', 'Scratched lens', 'Not assessed', '${U.Warehouse}')`)
 
         // Add returning person signature
-        await q(`insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by)
-          values (gen_random_uuid(), '${returnSessionId}', 'Returning person', 'Prakash Client', now(), 'Web', true, '${U.Warehouse}')`)
+        await q(`insert into signatures (client_uuid, session_id, signature_role, signer_name, signed_at, device, is_required, created_by, signature_evidence_file_id)
+          values (gen_random_uuid(), '${returnSessionId}', 'Returning person', 'Prakash Client', now(), 'Web', true, '${U.Warehouse}', '${await signatureImage(returnSessionId, U.Warehouse)}')`)
 
         // Stage transition and session completion succeed
         await q(`insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role)
@@ -10660,8 +10943,11 @@ STEPS.push({
       assert(Boolean(req1Id), 'booking request 1 created')
       assertEq(res.status, 'pending', 'status is pending')
       assert(Number(res.total_paisa) > 0, 'total paisa calculated')
-      assertEq(Number(res.vat_paisa), Math.round(Number(res.total_paisa) * 0.13), 'VAT is 13%')
-      assertEq(Number(res.advance_due_paisa), Math.round((Number(res.total_paisa) + Number(res.vat_paisa)) * 0.50), 'Advance due is 50%')
+      // RULING 2026-11-30 W65 (built 2026-12-22, 0344): whole-rupee VAT and the tiered advance.
+      assertEq(Number(res.vat_paisa), Math.round(Number(res.total_paisa) * 0.13 / 100) * 100, 'VAT is 13% in whole rupees')
+      const gross = Number(res.total_paisa) + Number(res.vat_paisa)
+      const tiered = gross <= 0 ? 0 : gross <= 500000 ? gross : gross <= 1000000 ? 500000 : Math.round(gross * 0.5 / 100) * 100
+      assertEq(Number(res.advance_due_paisa), tiered, 'Advance due follows the tiered rule')
     })
 
     // Warehouse (Law 6): can view queue row but monetary totals are masked
@@ -10902,7 +11188,8 @@ STEPS.push({
       const rowA = (await q(`select * from public.online_profiles_v where auth_uid = '${clientAUid}'`)).rows[0]
       assert(Boolean(rowA), 'Warehouse can read profile in staff view')
       assertEq(rowA.pan, null, 'Warehouse is money-blind: PAN is masked (null) under Law 6')
-      assert(rowA.id_doc_number.startsWith('••••-••••-'), 'Warehouse sees masked ID document number (PII)')
+      assertEq(rowA.id_doc_number, null, 'Warehouse sees no ID document number (RC19-3)')
+      assertEq(rowA.id_doc_type, null, 'Warehouse sees no ID document type (RC19-3)')
       assertEq(rowA.id_doc_path, null, 'Warehouse cannot read raw ID doc storage path')
     })
 
@@ -11214,16 +11501,17 @@ STEPS.push({
       assert(Boolean(intentId1), 'created paid intent')
     })
 
-    // 2. Non-Owner is refused; Owner records refund via record_online_payment_refund (R-1220.5 / OS-035)
+    // 2a. Non-Owner is refused (RC19-6 / R-1220.5 / OS-035 Owner-only refund; RC-23 raises GATE:MONEY_ROLE_REQUIRED)
     await as('Accounts', async () => {
       await refuses(
-        'Accounts calling record_online_payment_refund (R-1220.5 Owner-only)',
+        'Accounts calling record_online_payment_refund (FP-DENY-001, Owner-only)',
         `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-DENY-001', 'Should be refused under R-1220.5') as res`,
         [intentId1],
-        /OWNER_APPROVAL_REQUIRED/i,
+        /MONEY_ROLE_REQUIRED/,
       )
     })
 
+    // 2. Owner records the refund via record_online_payment_refund
     await as('Owner', async () => {
       const refRes = (await q(
         `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-RET-001', 'Booking declined by staff - refunding wallet') as res`,
@@ -11285,15 +11573,6 @@ STEPS.push({
         ) returning id
       `, [intentUuid2, bookingId, CLIENT, paymentId])
       intentId2 = ins.rows[0].id
-    })
-
-    await as('Manager', async () => {
-      await refuses(
-        'Manager calling record_online_payment_refund (R-1220.5 Owner-only)',
-        `select public.record_online_payment_refund($1::uuid, 'wallet_refund', 'FP-DENY-002', 'Should be refused under R-1220.5') as res`,
-        [intentId2],
-        /OWNER_APPROVAL_REQUIRED/i,
-      )
     })
 
     await as('Owner', async () => {
@@ -11504,7 +11783,7 @@ STEPS.push({
     })
 
     let extHoldConflictRefused = false
-    await as('Coordinator', async () => {
+    await asServerFor('Coordinator', async () => {
       try {
         await q(`
           insert into public.external_holds (
@@ -11521,7 +11800,7 @@ STEPS.push({
     assert(extHoldConflictRefused, 'External hold refused when asset is already reserved by OS booking')
 
     // 6. Release / cancel external hold on testUnitA: OS reservation now succeeds
-    await as('Coordinator', async () => {
+    await asServerFor('Coordinator', async () => {
       await q(`update public.external_holds set status = 'cancelled' where booqable_order_number = '9021'`)
     })
 
@@ -12096,7 +12375,9 @@ STEPS.push({
 
       await asOwnerOfTheDatabase(() => q(`update settings set value = 'true'::jsonb where key = 'managerApprovalsToOwner' and scope = 'org'`))
       const approve = `update damage_findings set approval_state = 'Approved', disposition = 'Charge Client', estimated_cost = $2, approved_by = $3, approved_at = now() where id = $1`
-      await as('Manager', () => probe('with Owner routing on, a Manager cannot approve', approve, [small, 5000, U.Manager], /row-level security/))
+      const asked = await one('select estimated_cost::numeric from damage_findings where id = $1', [small])
+      await as('Manager', () => probe('with Owner routing on, a Manager cannot approve', approve, [small, asked, U.Manager], /row-level security/))
+      await as('Manager', () => probe('nor lower the charge while approving it (0367)', approve, [small, 5000, U.Manager], /gate\.damage\.lower_rank/))
       await as('Owner', async () => {
         await q(approve, [small, 5000, U.Owner])
         const row = await read(small)
@@ -12844,7 +13125,7 @@ STEPS.push({
     }
     if (caseId !== null) {
       await undone(() => as('Technician', () => refuses('Technician sets a case amount',
-        'update cases set charged_to_client_amount = 25000 where id = $1', [caseId], lawSix)))
+        'update cases set charged_to_client_amount = 25000 where id = $1', [caseId], /gate\.case\.resolve_rank/)))
     }
 
     // RULING 2026-12-19 (R-1219.6, O-73; PERMISSIONS C5): store credit is Owner, Admin or Manager.
@@ -13240,6 +13521,1404 @@ STEPS.push({
       assert(!(await one(`select has_table_privilege('authenticated', 'public.qr_tokens', '${privilege}')`)), `authenticated has no ${privilege} on qr_tokens`)
     }
     assert(await one("select has_table_privilege('authenticated', 'public.qr_tokens', 'SELECT')"), 'authenticated keeps SELECT on qr_tokens')
+  },
+})
+
+STEPS.push({
+  id: 'L155',
+  title: 'one Manager decision per clashing booking covers all its units; a decision naming another booking clears nothing (R-1222.12, 0340)',
+  expect: 'green',
+  run: async () => {
+    const catId = await one('select id from inventory_categories order by name limit 1')
+    const wh = await one('select id from warehouses order by warehouse_code limit 1')
+    const prodId = (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, created_by)
+      values (gen_random_uuid(), $1, 'L155 Clash Lens', 'L155', $2, 'Serialised', 0, $3) returning id`,
+      [await one("select next_document_number('equipment')"), catId, U.Owner])).rows[0].id
+    const units = (await q(`insert into product_units (id, client_uuid, product_id, asset_tag, status, condition, branch_id, warehouse_id, created_by)
+      select gen_random_uuid(), gen_random_uuid(), $1, 'L155-U0' || gs::text, 'In Stock', 'Good', $2, $3, $4
+        from generate_series(1, 2) gs
+      returning id`, [prodId, BRANCH, wh, U.Owner])).rows.map((r) => r.id)
+
+    await as('Owner', async () => {
+      const clientCode = await one("select next_document_number('client')")
+      const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
+        values (gen_random_uuid(), $1, 'L155 Client', '+9779800009155', 'Active', $2) returning id`, [clientCode, U.Owner])).rows[0].id
+      const makeBooking = async (name, from, to, withUnits) => {
+        const no = await one("select next_document_number('booking')")
+        const id = (await q(`insert into bookings (client_uuid, booking_no, client_id, branch_id, stage, delivery_type, pickup_at, return_at, created_by, updated_by, project_name, project_type)
+          values (gen_random_uuid(), $1, $2, $3, 'Quote', 'Client Pickup', $4, $5, $6, $6, $7, 'Feature Film') returning id`,
+          [no, clientId, BRANCH, from, to, U.Owner, name])).rows[0].id
+        if (!withUnits) {
+          await q(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
+            values (gen_random_uuid(), $1, 'Equipment', $2, 'L155 quantity item', 1, 1, 500, $3)`, [id, QTY_PRODUCT, U.Owner])
+        } else {
+          for (const unitId of units) {
+            const lineId = (await q(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
+              values (gen_random_uuid(), $1, 'Equipment', $2, 'L155 Clash Lens', 1, 1, 3500, $3) returning id`, [id, prodId, U.Owner])).rows[0].id
+            await q(`insert into booking_line_units (client_uuid, booking_line_id, asset_id, created_by) values (gen_random_uuid(), $1, $2, $3)`, [lineId, unitId, U.Owner])
+          }
+        }
+        await q(`insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at, reason)
+          values (gen_random_uuid(), $1, $2, 'Quote', 'Booked', $3, 'Owner', now(), $4)`, [id, BRANCH, U.Owner, `Confirm ${name}`])
+        return id
+      }
+      const bH = await makeBooking('L155 H', '2098-12-01 10:00:00+05:45', '2098-12-02 10:00:00+05:45', true)
+      const bI = await makeBooking('L155 I', '2098-12-02 11:00:00+05:45', '2098-12-03 10:00:00+05:45', true)
+      const bJ = await makeBooking('L155 J', '2098-12-20 10:00:00+05:45', '2098-12-21 10:00:00+05:45', false)
+      const extend = () => q(`select public.extend_booking(jsonb_build_object('booking_id', $1::uuid, 'days', 1,
+        'reason', 'Client asked for one more shoot day on location'))`, [bH])
+      const decide = (other, clientUuid) => q(`select public.record_extension_clash_decision(jsonb_build_object(
+        'booking_id', $1::uuid, 'conflicting_booking_id', $2::uuid, 'days', 1, 'decision', 'mark_at_risk',
+        'reason', 'Next booking gets substitute lenses from a partner', 'client_uuid', $3::uuid))`, [bH, other, clientUuid])
+
+      // A decision that names a booking with no clash clears nothing.
+      await decide(bJ, crypto.randomUUID())
+      let refused = false
+      try { await extend() } catch (err) {
+        if (String(err.message).includes('gate.extend.clash')) refused = true
+        else throw err
+      }
+      assert(refused, 'a decision naming another booking does not clear the clash')
+
+      // One decision for booking I, recorded twice with one client_uuid (a replay), covers both units.
+      const key = crypto.randomUUID()
+      const first = (await decide(bI, key)).rows[0].record_extension_clash_decision
+      const again = (await decide(bI, key)).rows[0].record_extension_clash_decision
+      assertEq(again.decision_id, first.decision_id, 'a replay with the same client_uuid returns the same decision')
+      assertEq(Number(await one('select count(*) from extension_clash_decisions where booking_id = $1 and conflicting_booking_id = $2', [bH, bI])), 1, 'the replay wrote no second row')
+
+      await extend()
+      assertEq(Number(await one('select count(*) from booking_at_risk where booking_id = $1 and resolved_at is null', [bI])), 2, 'both clashing units of booking I are marked at risk')
+      assertEq(Number(await one('select count(*) from inventory_reservations where booking_id = $1 and released_at is null and asset_id is not null', [bI])), 0, 'both of booking I unit holds are released')
+      assertEq(Number(await one('select count(*) from extension_clash_decisions where booking_id = $1 and conflicting_booking_id = $2 and not applied', [bH, bI])), 0, 'the decision for booking I is consumed')
+      assertEq(Number(await one('select count(*) from extension_clash_decisions where booking_id = $1 and conflicting_booking_id = $2 and not applied', [bH, bJ])), 1, 'the unused decision for booking J stays open')
+    })
+  },
+})
+
+// STEP L158: Booqable hold sync refuses a batch it would store wrongly (bridge audit 2026-12-22, RC-1, 0335)
+// RULING 2026-12-22 (Babin, O-93): sync_external_holds sums matching bulk lines of one order into one hold, keeps each line ID, and refuses what it cannot store faithfully.
+STEPS.push({
+  id: 'L158',
+  title: 'Booqable hold sync (0335, O-93): two lines of one bulk product in one order are summed into one hold that keeps both line IDs; a repeat of the same line, lines without IDs, different periods, an empty period and a missing product are refused and write nothing',
+  expect: 'green',
+  run: async () => {
+    const line = (extra) => ({ booqable_order_id: 'BQ-L155', booqable_order_number: '15501', product_id: QTY_PRODUCT,
+      start_date: '2100-10-10T04:00:00Z', end_date: '2100-10-12T04:00:00Z', status: 'active', ...extra })
+    const held = (orderId) => one(
+      `select coalesce(sum(qty), 0)::int from external_holds where booqable_order_id = $1 and status = 'active' and superseded_at is null`, [orderId])
+    const free = () => one(`select get_available_product_capacity('${QTY_PRODUCT}', tstzrange('2100-10-10 04:00:00+00', '2100-10-12 04:00:00+00', '[)'))`)
+    const freeBefore = Number(await asOwnerOfTheDatabase(free))
+    const sync = 'select public.sync_external_holds($1::jsonb)'
+
+    await as('Coordinator', async () => {
+      // Before 0335 the second line overwrote the first: qty 1 + qty 2 held 2 of 3. Without line IDs they could be one line sent twice.
+      await refuses('two rows with one sync key and no line IDs', sync, [JSON.stringify([line({ qty: 1 }), line({ qty: 2 })])],
+        /without a distinct booqable_line_id/)
+      await refuses('the same line ID twice (double count)', sync,
+        [JSON.stringify([line({ qty: 1, booqable_line_id: 'LN-A' }), line({ qty: 1, booqable_line_id: 'LN-A' })])],
+        /without a distinct booqable_line_id/)
+      await refuses('matching lines with different periods', sync,
+        [JSON.stringify([line({ qty: 1, booqable_line_id: 'LN-A' }), line({ qty: 2, booqable_line_id: 'LN-B', end_date: '2100-10-13T04:00:00Z' })])],
+        /different periods or statuses/)
+      // Before 0335 this was stored as an active hold with an empty period.
+      await refuses('end_date equal to start_date', sync, [JSON.stringify([line({ booqable_order_id: 'BQ-L155-E', qty: 1, end_date: '2100-10-10T04:00:00Z' })])],
+        /ends at or before it starts/)
+      // Before 0335 this row was skipped and the call returned 0.
+      await refuses('a row missing product_id', sync, [JSON.stringify([line({ booqable_order_id: 'BQ-L155-M', product_id: null, qty: 1 })])],
+        /is missing booqable_order_id/)
+      // A refused batch writes nothing, including its valid rows.
+      await refuses('a valid row next to a bad one', sync,
+        [JSON.stringify([line({ booqable_order_id: 'BQ-L155-OK', qty: 1 }), line({ booqable_order_id: 'BQ-L155-OK2', qty: 1, end_date: '2100-10-09T04:00:00Z' })])],
+        /ends at or before it starts/)
+    })
+    await asOwnerOfTheDatabase(async () => {
+      assertEq(await one(`select count(*)::int from external_holds where booqable_order_id like 'BQ-L155%'`), 0, 'refused batches wrote no hold row')
+      assertEq(Number(await free()), freeBefore, 'refused batches changed no capacity')
+    })
+
+    // O-93: two distinct lines of the same bulk product and period are summed into one hold that keeps both line IDs.
+    const twoLines = JSON.stringify([line({ qty: 1, booqable_line_id: 'LN-B' }), line({ qty: 2, booqable_line_id: 'LN-A' })])
+    await as('Coordinator', async () => {
+      assertEq(await one(sync, [twoLines]), 1, 'two lines written as one hold')
+      assertEq(await one(sync, [twoLines]), 1, 're-sync of the same lines accepted')
+    })
+    await asOwnerOfTheDatabase(async () => {
+      assertEq(await held('BQ-L155'), 3, 'all three units held, not double counted after a re-sync')
+      assertEq(await one(`select count(*)::int from external_holds where booqable_order_id = 'BQ-L155' and superseded_at is null`), 1, 'one live row after a re-sync')
+      assertEq(await one(`select array_to_string(booqable_line_ids, ',') from external_holds where booqable_order_id = 'BQ-L155' and superseded_at is null`), 'LN-A,LN-B', 'both line IDs kept, sorted')
+      assertEq(Number(await free()), Math.max(0, freeBefore - 3), 'capacity drops by the full quantity')
+    })
+    // A single summed row with no line ID (the 0311 form) still works.
+    await as('Coordinator', async () => {
+      assertEq(await one(sync, [JSON.stringify([line({ qty: 3 })])]), 1, 'single summed row accepted')
+    })
+    await asOwnerOfTheDatabase(async () => {
+      assertEq(await held('BQ-L155'), 3, 'still three units held')
+      // Release so later steps see the stock again.
+      await q(`update external_holds set status = 'cancelled', updated_at = now() where booqable_order_id = 'BQ-L155'`)
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L156',
+  title: 'two Booqable plannings of one product on one order are two holds; a planning-keyed sync supersedes the older order-level row (R-1222.14, 0341)',
+  expect: 'green',
+  run: async () => {
+    const order = 'BQ-L156'
+    const range = "tstzrange('2100-10-10 04:00:00+00', '2100-10-12 04:00:00+00', '[)')"
+    const hold = (extra) => ({
+      booqable_order_id: order, booqable_order_number: '15601', product_id: QTY_PRODUCT,
+      start_date: '2100-10-10T04:00:00Z', end_date: '2100-10-12T04:00:00Z', status: 'active', ...extra,
+    })
+    const sync = (holds) => as('Coordinator', () => q('select public.sync_external_holds($1::jsonb) as n', [JSON.stringify(holds)]))
+    const live = async () => (await q(`select booqable_planning_id as p, qty, status from external_holds
+      where booqable_order_id = $1 and superseded_at is null order by booqable_planning_id nulls first`, [order])).rows
+    const free = async () => Number(await one(`select get_available_product_capacity('${QTY_PRODUCT}', ${range})`))
+    const before = await free()
+
+    // An older sync wrote one order-level row (no planning id).
+    await sync([hold({ qty: 1 })])
+    assertEq(before - (await free()), 1, 'the order-level hold holds 1')
+
+    // The planning-keyed sync: two plannings of the same product, 1 + 2. Run twice (Law 8).
+    const plannings = [hold({ booqable_planning_id: 'PL-A', qty: 1 }), hold({ booqable_planning_id: 'PL-B', qty: 2 })]
+    await sync(plannings)
+    await sync(plannings)
+    assertEq(JSON.stringify(await live()), JSON.stringify([{ p: 'PL-A', qty: 1, status: 'active' }, { p: 'PL-B', qty: 2, status: 'active' }]),
+      'one live row per planning, the order-level row superseded')
+    assertEq(before - (await free()), 3, 'both plannings hold stock: 3, not 2 and not 4')
+    assertEq(Number(await one(`select count(*) from external_holds where booqable_order_id = $1 and booqable_planning_id is null and superseded_at is not null and status = 'cancelled'`, [order])), 1,
+      'the older order-level row is kept as cancelled history')
+
+    // Cancelling one planning releases only that planning.
+    await sync([hold({ booqable_planning_id: 'PL-B', qty: 2, status: 'cancelled' })])
+    assertEq(before - (await free()), 1, 'cancelling planning B frees its 2 and keeps planning A')
+  },
+})
+
+STEPS.push({
+  id: 'L157',
+  title: 'an open Booqable hold makes stock unavailable on the public calendar, and cancelling it frees the day again (T9-02, 0343)',
+  expect: 'green',
+  run: async () => {
+    const catId = await one('select id from inventory_categories order by name limit 1')
+    const prodId = (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, daily_rate, show_online, is_active, created_by)
+      values (gen_random_uuid(), $1, 'L157 Public Light', 'L157', $2, 'Quantity', 1, 100, true, true, $3) returning id`,
+      [await one("select next_document_number('equipment')"), catId, U.Owner])).rows[0].id
+    const day = async () => (await asAnon(() => q(`select available from public_availability(array[$1]::uuid[], '2100-11-10'::date, '2100-11-10'::date)`, [prodId]))).rows[0]?.available
+    assertEq(await day(), true, 'the one unit of stock is free before any hold')
+
+    const hold = (status) => ({
+      booqable_order_id: 'BQ-L157', booqable_order_number: '15701', booqable_planning_id: 'PL-L157', product_id: prodId, qty: 1,
+      start_date: '2100-11-10T02:00:00Z', end_date: '2100-11-11T02:00:00Z', status,
+    })
+    await as('Coordinator', () => q('select public.sync_external_holds($1::jsonb)', [JSON.stringify([hold('active')])]))
+    assertEq(await day(), false, 'an open Booqable order takes the only unit off the public calendar')
+
+    await as('Coordinator', () => q('select public.sync_external_holds($1::jsonb)', [JSON.stringify([hold('cancelled')])]))
+    assertEq(await day(), true, 'a cancelled Booqable order frees the day again')
+  },
+})
+
+// STEP L159: the 20:00 nightly reconcile counts a refund as money handed back, not as a payment (bridge audit 2026-12-22, RC-2)
+STEPS.push({
+  id: 'L159',
+  title: 'T9 nightly reconcile SQL: a Refund row is its own negative line, kept out of the Payment total (FI-03, as the app does)',
+  expect: 'green',
+  run: async () => {
+    const sqlPath = join(ROOT, 'docs', 'verification', 'T9_NIGHTLY_RECONCILE.sql')
+    const raw = readFileSync(sqlPath, 'utf8')
+    assert(raw.includes("date '2027-01-01'"), 'reconcile SQL still has its day line')
+    const sql = raw.replace("date '2027-01-01'", "date '2100-11-05'").replace(/;\s*$/, '')
+    await undone(async () => {
+      await asOwnerOfTheDatabase(async () => {
+        // Any open invoice with room for the payment; synthetic seed rows only.
+        const inv = (await q(`select i.id, i.booking_id, b.client_id, b.branch_id from invoices i join bookings b on b.id = i.booking_id
+           where i.status in ('Draft', 'Sent', 'Partially Paid') and i.outstanding_amount >= 700 order by i.created_at limit 1`)).rows[0]
+        assert(inv, 'an open invoice with 700 outstanding exists for the probe')
+        const at = '2100-11-05 12:00:00+05:45'
+        for (const [type, amount] of [['Advance Payment', 700], ['Refund', 250]]) {
+          await q(
+            `insert into payments (client_uuid, payment_no, booking_id, invoice_id, client_id, branch_id, amount, payment_type, payment_date, received_by, status)
+             values (gen_random_uuid(), next_document_number('payment'), $1, $2, $3, $4, $5, $6::payment_type, $7::timestamptz, $8, 'Received')`,
+            [inv.booking_id, inv.id, inv.client_id, inv.branch_id, amount, type, at, U.Accounts])
+        }
+        const rows = (await q(sql)).rows
+        const total = (ev) => rows.find((r) => r.event === ev && r.booking_no === 'TOTAL')
+        assert(total('Payment'), 'a Payment TOTAL row exists')
+        assertEq(Number(total('Payment').amount), 700, 'Payment total is money taken only')
+        assert(total('Refund'), 'a Refund TOTAL row exists')
+        assertEq(Number(total('Refund').amount), -250, 'Refund total is the money handed back, negative')
+        assertEq(rows.filter((r) => r.event === 'Payment' && r.booking_no !== 'TOTAL').length, 1, 'one Payment detail row')
+      })
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L160',
+  title: 'purchase requests: Rs 50,000 or more is committed or refused by the Owner only, on every write path (0334; F-d, R-1220.4)',
+  expect: 'green',
+  run: async () => {
+    // RULING 2026-12-20 (R-1220.4): purchase request Rs 50,000. Below it a Manager decides; at or above it, the Owner.
+    const gate = /gate\.purchase\.owner_threshold/
+    const rank = /gate\.purchase\.approval_rank/
+    const product = await one('select id from products order by created_at limit 1')
+    assert(product !== null, 'a product exists to request')
+    const insert = `insert into purchase_requests (client_uuid, pr_no, product_id, quantity, estimated_unit_cost, total_estimated_cost, status, requested_by, created_by, updated_by)
+      values (gen_random_uuid(), $1, $2, $3, $4, $5, $6::purchase_request_status, $7, $7, $7) returning id`
+    const params = (qty, unit, total, status) => [`L160-${crypto.randomUUID().slice(0, 8)}`, product, qty, unit, total, status, U.Coordinator]
+    const request = async (qty, unit, total, status = 'Submitted') => (await q(insert, params(qty, unit, total, status))).rows[0].id
+    const move = 'update purchase_requests set status = $2::purchase_request_status where id = $1'
+    const allowed = async (what, text, args) => assertEq((await q(text, args)).affectedRows, 1, what)
+
+    // The boundary: 49,999.99 is the Manager's, 50,000.00 is the Owner's.
+    await undone(async () => {
+      const below = await request(1, 49999.99, 49999.99)
+      const at = await request(1, 50000, 50000)
+      await as('Manager', async () => {
+        await allowed('Manager approves Rs 49,999.99', move, [below, 'Approved'])
+        await refuses('Manager approves Rs 50,000', move, [at, 'Approved'], gate)
+      })
+    })
+    await undone(async () => {
+      const at = await request(1, 50000, 50000)
+      await as('Owner', () => allowed('Owner approves Rs 50,000', move, [at, 'Approved']))
+    })
+    // Refusing spend is deciding spend (0064): a Manager may not reject one, or undo the Owner's approval.
+    for (const from of ['Submitted', 'Approved']) {
+      await undone(async () => {
+        const id = await request(1, 60000, 60000, from)
+        await as('Manager', () => refuses(`Manager rejects Rs 60,000 from ${from}`, move, [id, 'Rejected'], gate))
+      })
+    }
+    // Skipping approval: Submitted straight to Ordered or Received.
+    for (const to of ['Ordered', 'Received']) {
+      await undone(async () => {
+        const id = await request(1, 60000, 60000)
+        await as('Manager', () => refuses(`Manager moves Rs 60,000 from Submitted to ${to}`, move, [id, to], gate))
+      })
+      await undone(async () => {
+        const id = await request(1, 100, 100)
+        await as('Coordinator', () => refuses(`Coordinator moves an unapproved request to ${to}`, move, [id, to], rank))
+      })
+    }
+    // Born approved: the 0069 policy covers UPDATE only.
+    await undone(() => as('Coordinator', () => refuses('Coordinator inserts an Approved request', insert, params(1, 100, 100, 'Approved'), rank)))
+    await undone(() => as('Manager', () => refuses('Manager inserts an Approved Rs 60,000 request', insert, params(1, 60000, 60000, 'Approved'), gate)))
+    // The amount cannot be understated: the total, or quantity times unit cost, whichever is higher.
+    await undone(async () => {
+      const id = await request(4, 15000, 100)
+      await as('Manager', () => refuses('Manager approves 4 x Rs 15,000 written as Rs 100', move, [id, 'Approved'], gate))
+    })
+    // ... nor lowered in the same write that approves it.
+    await undone(async () => {
+      const id = await request(1, 60000, 60000)
+      await as('Manager', () => refuses('Manager lowers and approves in one write',
+        "update purchase_requests set status = 'Approved', estimated_unit_cost = 100, total_estimated_cost = 100 where id = $1", [id], gate))
+    })
+    // ... nor raised to the Owner's band after a Manager approved it.
+    await undone(async () => {
+      const id = await request(1, 40000, 40000, 'Approved')
+      await as('Manager', () => refuses('Manager raises an approved request to Rs 60,000',
+        'update purchase_requests set total_estimated_cost = 60000 where id = $1', [id], gate))
+    })
+    // RULING 2026-12-22 (O-98): once priced at Rs 50,000 or more, only the Owner decides it, even after the price is lowered.
+    const lower = 'update purchase_requests set estimated_unit_cost = 40000, total_estimated_cost = 40000 where id = $1'
+    const lowered = async () => {
+      const id = await request(1, 60000, 60000)
+      await as('Manager', () => allowed('Manager lowers the price', lower, [id]))
+      return id
+    }
+    await undone(async () => {
+      const id = await lowered()
+      await as('Manager', () => refuses('Manager approves a request once priced at Rs 60,000', move, [id, 'Approved'], gate))
+    })
+    await undone(async () => {
+      const id = await lowered()
+      await as('Manager', () => refuses('Manager rejects it', move, [id, 'Rejected'], gate))
+    })
+    await undone(async () => {
+      const id = await lowered()
+      await as('Manager', async () => {
+        await allowed('Manager writes the flag off', 'update purchase_requests set owner_decision_required = false where id = $1', [id])
+        await refuses('Manager approves after writing the flag off', move, [id, 'Approved'], gate)
+      })
+    })
+    await undone(async () => {
+      const id = await lowered()
+      await as('Owner', async () => {
+        assertEq((await one('select owner_decision_required from purchase_requests_v where id = $1', [id])), true, 'the masked view carries the flag')
+        await allowed('Owner approves it', move, [id, 'Approved'])
+      })
+    })
+    // Priced up by a later write, not at insert, and by the service role too.
+    await undone(async () => {
+      const id = await request(1, 0, 0)
+      await as('Coordinator', async () => {
+        await allowed('Coordinator prices at Rs 60,000', 'update purchase_requests set estimated_unit_cost = 60000, total_estimated_cost = 60000 where id = $1', [id])
+        await allowed('Coordinator lowers it', lower, [id])
+      })
+      await as('Manager', () => refuses('Manager approves after the Coordinator re-priced it', move, [id, 'Approved'], gate))
+    })
+    await undone(async () => {
+      const id = await request(1, 60000, 60000)
+      await q(lower, [id])
+      await as('Manager', () => refuses('Manager approves after a service write lowered it', move, [id, 'Approved'], gate))
+    })
+    // Unchanged: ordering and receiving after the Owner approved, and pricing a request that is not yet approved.
+    await undone(async () => {
+      const id = await request(1, 60000, 60000, 'Approved')
+      const open = await request(1, 0, 0)
+      await as('Coordinator', async () => {
+        await allowed('Coordinator orders an approved Rs 60,000 request', move, [id, 'Ordered'])
+        await allowed('Coordinator receives it', move, [id, 'Received'])
+        await allowed('Coordinator prices an open request at Rs 60,000', 'update purchase_requests set estimated_unit_cost = 60000, total_estimated_cost = 60000 where id = $1', [open])
+        await allowed('Coordinator cancels it', move, [open, 'Cancelled'])
+      })
+    })
+  },
+})
+
+/* ── L161–L169: damaged quantity stock on a partial return (R-1222.13, R-1222.16, 0345) ──
+ * RULING 2026-12-22 (R-1222.13): damaged quantity units count as returned; the damage blocks Close.
+ * RULING 2026-12-22 (R-1222.16): a finding with product + qty and no unit; the units stay out of
+ * availability, also after Close, until repaired (back to stock) or written off (total_quantity down).
+ * Every step builds its own product and booking inside undone(), so nothing leaks between steps. */
+const QD_FROM = '2097-03-10 10:00:00+05:45'
+const QD_TO = '2097-03-12 10:00:00+05:45'
+const QD_BOOKED = "tstzrange('2097-03-10 04:15:00+00', '2097-03-12 04:15:00+00', '[)')"
+const QD_LATER = "tstzrange('2097-04-01 04:15:00+00', '2097-04-03 04:15:00+00', '[)')"
+const qdFree = async (product, range) => Number(await one(`select get_available_product_capacity($1, ${range})`, [product]))
+/** A refusal probed inside a savepoint, so the step's transaction survives it. */
+const qdRefuses = async (role, what, text, params, matcher) => {
+  const probe = async () => {
+    await db.exec('savepoint qd_probe')
+    try { return await refuses(what, text, params, matcher) }
+    finally { await db.exec('rollback to savepoint qd_probe; release savepoint qd_probe') }
+  }
+  return role === null ? probe() : asJwt(role, probe)
+}
+const qdResolve = (role, finding, outcome, note, key) =>
+  rpcAs(role, 'select resolve_quantity_damage_finding($1, $2, $3, $4)', [finding, outcome, note, key])
+
+/** A Quantity product with `stock` units, and one booking holding `lineQty` of them, On Rent. */
+async function qdOnRent(tag, { stock = 4, lineQty = 3 } = {}) {
+  const catId = await one('select id from inventory_categories order by name limit 1')
+  const product = (await q(`insert into products (client_uuid, asset_code, name, brand, category_id, tracking_mode, total_quantity, daily_rate, show_online, is_active, created_by)
+    values (gen_random_uuid(), $1, $2, 'L16x', $3, 'Quantity', $4, 100, true, true, $5) returning id`,
+    [await one("select next_document_number('equipment')"), `${tag} Sandbag`, catId, stock, U.Owner])).rows[0].id
+  let booking, line
+  await as('Owner', async () => {
+    const clientCode = await one("select next_document_number('client')")
+    const clientId = (await q(`insert into clients (client_uuid, client_code, name, phone, status, created_by)
+      values (gen_random_uuid(), $1, $2, '+9779800009161', 'Active', $3) returning id`, [clientCode, `${tag} Client`, U.Owner])).rows[0].id
+    const no = await one("select next_document_number('booking')")
+    booking = (await q(`insert into bookings (client_uuid, booking_no, client_id, branch_id, stage, delivery_type, pickup_at, return_at, created_by, updated_by, project_name, project_type)
+      values (gen_random_uuid(), $1, $2, $3, 'Quote', 'Client Pickup', $4, $5, $6, $6, $7, 'Feature Film') returning id`,
+      [no, clientId, BRANCH, QD_FROM, QD_TO, U.Owner, tag])).rows[0].id
+    line = (await q(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
+      values (gen_random_uuid(), $1, 'Equipment', $2, $3, $4, 2, 100, $5) returning id`, [booking, product, `${tag} sandbags`, lineQty, U.Owner])).rows[0].id
+    await q(`insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at, reason)
+      values (gen_random_uuid(), $1, $2, 'Quote', 'Booked', $3, 'Owner', now(), $4)`, [booking, BRANCH, U.Owner, `Confirm ${tag}`])
+  })
+  await as('Warehouse', async () => {
+    const pack = crypto.randomUUID()
+    await q(`insert into operation_sessions(id,client_uuid,booking_id,operation,state,warehouse_staff_id,created_by)
+      values($1,gen_random_uuid(),$2,'Packing','In Progress',$3,$3)`, [pack, booking, U.Warehouse])
+    await q(`insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,moved_at,created_by)
+      values(gen_random_uuid(),$1,$2,$3,now(),$4)`, [pack, line, lineQty, U.Warehouse])
+    await q(`insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at)
+      values (gen_random_uuid(), $1, $2, 'Booked', 'Packed', $3, 'Warehouse', now())`, [booking, BRANCH, U.Warehouse])
+    await q(`update operation_sessions set state='Completed' where id=$1`, [pack])
+    const handover = crypto.randomUUID()
+    await q(`insert into operation_sessions(id,client_uuid,booking_id,operation,state,delivery_method,warehouse_staff_id,created_by,government_id_verified,booking_authorization_verified)
+      values($1,gen_random_uuid(),$2,'Handover','In Progress','Client Pickup',$3,$3,true,true)`, [handover, booking, U.Warehouse])
+    await q(`insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,moved_at,created_by)
+      values(gen_random_uuid(),$1,$2,$3,'Picked Up',now(),$4)`, [handover, line, lineQty, U.Warehouse])
+    await q(`insert into handover_lines(client_uuid,booking_line_id,state,qty_required,first_session_id,completed_session_id,created_by)
+      values(gen_random_uuid(),$1,'Picked Up',$2,$3,$3,$4) on conflict do nothing`, [line, lineQty, handover, U.Warehouse])
+    await q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by,signature_evidence_file_id)
+      values(gen_random_uuid(),$1,'Receiver','L16x receiver',now(),'test',true,$2,$3)`, [handover, U.Warehouse, await signatureImage(handover, U.Warehouse)])
+    await q(`insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at, reason)
+      values (gen_random_uuid(), $1, $2, 'Packed', 'On Rent', $3, 'Warehouse', now(), 'Handover completed with client signature')`, [booking, BRANCH, U.Warehouse])
+    await q(`update operation_sessions set state='Completed' where id=$1`, [handover])
+  })
+  assertEq(await one('select stage::text from bookings where id=$1', [booking]), 'On Rent', `${tag}: the fixture booking is On Rent`)
+  return { product, booking, line }
+}
+
+/** One Return pass on the quantity line: `received` units back, `damaged` of them recorded as damage. */
+async function qdReturnPass(fx, { sessionNo, received, damaged = 0, findingKey = crypto.randomUUID(), toReturned = false, photo = true, refuseCompletion }) {
+  return as('Warehouse', async () => {
+    const session = crypto.randomUUID()
+    await q(`insert into operation_sessions (id, client_uuid, booking_id, operation, session_no, state, started_at, warehouse_staff_id, created_by)
+      values ($1, gen_random_uuid(), $2, 'Return', $3, 'In Progress', now(), $4, $4)`, [session, fx.booking, sessionNo, U.Warehouse])
+    const condition = damaged > 0 ? 'Damaged' : 'Good'
+    let returnLine = await one('select id from return_lines where booking_line_id=$1', [fx.line])
+    if (returnLine === null) {
+      returnLine = await one(`insert into return_lines (client_uuid, booking_line_id, session_id, state, qty_expected, condition, inspection_state, inspected_by, inspected_at, created_by)
+        values (gen_random_uuid(), $1, $2, 'Outstanding', (select qty from booking_lines where id=$1), $3, 'Inspected', $4, clock_timestamp(), $4) returning id`,
+        [fx.line, session, condition, U.Warehouse])
+    } else {
+      await q(`update return_lines set session_id=$2, condition=$3, inspection_state='Inspected', inspected_by=$4, inspected_at=clock_timestamp() where id=$1`,
+        [returnLine, session, condition, U.Warehouse])
+    }
+    let finding = null
+    if (damaged > 0) {
+      await q(`insert into damage_findings (client_uuid, source, return_line_id, product_id, qty, damage_type, description, severity, created_by)
+        values ($1, 'Return inspection', $2, $3, $4, 'Damaged', 'Torn seams on returned sandbags', 'Not assessed', $5)
+        on conflict (client_uuid) do nothing`, [findingKey, returnLine, fx.product, damaged, U.Warehouse])
+      finding = await one('select id from damage_findings where client_uuid=$1', [findingKey])
+      if (photo) {
+        const file = await one(`insert into evidence_files (client_uuid, content_hash, storage_path, original_filename, media_type, format, size_bytes, category, created_by)
+          values (gen_random_uuid(), gen_random_uuid()::text, gen_random_uuid()::text, 'damage.jpg', 'Image', 'jpeg', 100, 'Damage', $1) returning id`, [U.Warehouse])
+        await q(`insert into evidence_references (client_uuid, evidence_file_id, operation_stage, booking_id, session_id, return_line_id, damage_finding_id, created_by)
+          values (gen_random_uuid(), $1, 'Damage', $2, $3, $4, $5, $6)`, [file, fx.booking, session, returnLine, finding, U.Warehouse])
+      }
+    }
+    // The returning person signs every pass: a line that came back damaged earlier stays flagged (0242).
+    await q(`insert into signatures(client_uuid,session_id,signature_role,signer_name,signed_at,device,is_required,created_by,signature_evidence_file_id)
+      values(gen_random_uuid(),$1,'Returning person','L16x returner',now(),'test',false,$2,$3)`, [session, U.Warehouse, await signatureImage(session, U.Warehouse)])
+    await q(`insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,moved_at,created_by)
+      values(gen_random_uuid(),$1,$2,$3,'Returned',now(),$4)`, [session, fx.line, received, U.Warehouse])
+    if (toReturned) {
+      await q(`insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at)
+        values (gen_random_uuid(), $1, $2, 'On Rent', 'Returned', $3, 'Warehouse', now())`, [fx.booking, BRANCH, U.Warehouse])
+    }
+    const complete = `update operation_sessions set state='Completed', completed_at=clock_timestamp(), completed_by=$2 where id=$1`
+    if (refuseCompletion !== undefined) {
+      await db.exec('savepoint qd_complete')
+      try { await refuses('completing the Return', complete, [session, U.Warehouse], refuseCompletion) }
+      finally { await db.exec('rollback to savepoint qd_complete; release savepoint qd_complete') }
+    } else {
+      await q(complete, [session, U.Warehouse])
+    }
+    return { session, returnLine, finding }
+  })
+}
+
+const qdHold = (fx) => one('select coalesce(sum(qty),0)::int from inventory_reservations where booking_line_id=$1 and released_at is null', [fx.line])
+/** Issue and pay the booking's invoice, so the Close gates reach the damage gate. */
+async function qdSettle(fx) {
+  const invoiceId = await one("select id from invoices where booking_id = $1 and status in ('Draft', 'Sent')", [fx.booking])
+  if (!invoiceId) return
+  if (await one('select status from invoices where id = $1', [invoiceId]) === 'Draft') {
+    await as('Accounts', () => q('select issue_invoice($1::jsonb)', [JSON.stringify({ invoice_id: invoiceId, issued_by: U.Accounts })]))
+  }
+  const outstanding = Number(await one('select outstanding_amount from invoices where id = $1', [invoiceId]))
+  if (outstanding > 0) {
+    await as('Accounts', () => q(`insert into payments (client_uuid, payment_no, booking_id, invoice_id, client_id, branch_id, amount, payment_type, payment_date, received_by)
+      values (gen_random_uuid(), next_document_number('payment'), $1, $2, (select client_id from bookings where id = $1), $3, $4, 'Advance Payment', now(), $5)`,
+      [fx.booking, invoiceId, BRANCH, outstanding, U.Accounts]))
+  }
+}
+const qdClose = (fx) => as('Owner', () => q(`insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at, reason)
+  values (gen_random_uuid(), $1, $2, 'Returned', 'Closed', $3, 'Owner', now(), 'Zero-value close for the damaged stock test')`, [fx.booking, BRANCH, U.Owner]))
+const qdApprove = (finding) => as('Owner', () => q(`update damage_findings set approval_state='Approved', approved_by=$2, approved_at=now() where id=$1`, [finding, U.Owner]))
+/** Partial return (2 of 3, 1 damaged), then the last unit back, then the damage approved and the booking Closed. */
+async function qdClosed(tag) {
+  const fx = await qdOnRent(tag)
+  const first = await qdReturnPass(fx, { sessionNo: 1, received: 2, damaged: 1 })
+  await qdReturnPass(fx, { sessionNo: 2, received: 1, toReturned: true })
+  await qdSettle(fx)
+  await qdApprove(first.finding)
+  await qdClose(fx)
+  assertEq(await one('select stage::text from bookings where id=$1', [fx.booking]), 'Closed', `${tag}: the booking closed once the damage was decided`)
+  return { fx, finding: first.finding }
+}
+
+STEPS.push({
+  id: 'L161',
+  title: 'quantity damage on a partial return is a finding with product and qty and no unit; the damaged units count as returned (R-1222.13, R-1222.16, 0345)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const fx = await qdOnRent('L161')
+      assertEq(await qdHold(fx), 3, 'the booking holds all three before the return')
+      const pass = await qdReturnPass(fx, { sessionNo: 1, received: 2, damaged: 1 })
+      const row = (await q('select unit_id, product_id, qty, approval_state::text as approval from damage_findings where id=$1', [pass.finding])).rows[0]
+      assertEq(row.unit_id, null, 'the finding names no unit')
+      assertEq(row.product_id, fx.product, 'the finding names the product')
+      assertEq(row.qty, 1, 'the finding carries the damaged quantity')
+      assertEq(row.approval, 'Pending Approval', 'a floor finding starts Pending Approval')
+      assertEq(await qdHold(fx), 1, 'two units (one of them damaged) are counted returned and leave the hold; one is still out')
+      assertEq(Number(await one('select sum(quantity_delta) from record_editor_private.verified_return_quantities where booking_line_id=$1', [fx.line])), 2,
+        'the verified receipt includes the damaged unit')
+      assertEq(await one('select stage::text from bookings where id=$1', [fx.booking]), 'On Rent', 'a partial return leaves the booking On Rent')
+      // The view carries the new columns.
+      await as('Warehouse', async () => assertEq(Number(await one('select qty from damage_findings_v where id=$1', [pass.finding])), 1, 'damage_findings_v shows the damaged quantity'))
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L162',
+  title: 'a finding is a unit or a product with qty, never neither or both; Quantity stock only, within the line and the received quantity (0345 checks)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const fx = await qdOnRent('L162')
+      await as('Warehouse', async () => {
+        const session = crypto.randomUUID()
+        await q(`insert into operation_sessions (id, client_uuid, booking_id, operation, session_no, state, started_at, warehouse_staff_id, created_by)
+          values ($1, gen_random_uuid(), $2, 'Return', 1, 'In Progress', now(), $3, $3)`, [session, fx.booking, U.Warehouse])
+        const rl = await one(`insert into return_lines (client_uuid, booking_line_id, session_id, state, qty_expected, condition, inspection_state, inspected_by, inspected_at, created_by)
+          values (gen_random_uuid(), $1, $2, 'Outstanding', 3, 'Damaged', 'Inspected', $3, clock_timestamp(), $3) returning id`, [fx.line, session, U.Warehouse])
+        const finding = (cols, vals) => `insert into damage_findings (client_uuid, source, return_line_id, damage_type, description, severity, created_by${cols})
+          values (gen_random_uuid(), 'Return inspection', '${rl}', 'Damaged', 'Torn seams on returned sandbags', 'Not assessed', '${U.Warehouse}'${vals})`
+        await qdRefuses(null, 'a finding with neither a unit nor a product', finding('', ''), [], /damage_findings_unit_or_quantity/)
+        await qdRefuses(null, 'a finding with a unit and a product', finding(', unit_id, product_id, qty', `, '${UNITS[0]}', '${fx.product}', 1`), [], /damage_findings_unit_or_quantity/)
+        await qdRefuses(null, 'a quantity finding with qty 0', finding(', product_id, qty', `, '${fx.product}', 0`), [], /damage_findings_unit_or_quantity/)
+        await qdRefuses(null, 'a unit-less finding on Serialised stock', finding(', product_id, qty', `, '${SERIAL_PRODUCT}', 1`), [], /damage\.quantity\.(tracking|line)/)
+        await qdRefuses(null, 'a unit-less finding on another product', finding(', product_id, qty', `, '${QTY_PRODUCT}', 1`), [], /damage\.quantity\.line/)
+        await qdRefuses(null, 'more damaged than the line holds', finding(', product_id, qty', `, '${fx.product}', 4`), [], /damage\.quantity\.bounds/)
+        // Damage can never exceed what came back: 2 damaged, 1 received.
+        await q(finding(', product_id, qty', `, '${fx.product}', 2`))
+        await qdRefuses(null, 'a receipt smaller than the recorded damage',
+          `insert into session_line_movements(client_uuid,session_id,booking_line_id,qty,resulting_item_state,moved_at,created_by)
+           values(gen_random_uuid(),$1,$2,1,'Returned',now(),$3)`, [session, fx.line, U.Warehouse], /return\.quantity\.damage_bounds/)
+        // Repair and write-off columns are written only by the audited action.
+        const id = await one('select id from damage_findings where return_line_id=$1', [rl])
+        await qdRefuses(null, 'a hand-written repair stamp', 'update damage_findings set repaired_at=now(), repaired_by=$2 where id=$1', [id, U.Warehouse], /damage\.quantity\.resolve_rpc/)
+        await qdRefuses(null, 'changing the damaged quantity', 'update damage_findings set qty=1 where id=$1', [id], /damage\.quantity\.immutable/)
+      })
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L163',
+  title: 'Close is refused while the quantity damage is pending, and allowed once it is decided (gate (f), 0131/0181)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const fx = await qdOnRent('L163')
+      const first = await qdReturnPass(fx, { sessionNo: 1, received: 2, damaged: 1 })
+      await qdReturnPass(fx, { sessionNo: 2, received: 1, toReturned: true })
+      assertEq(await one('select stage::text from bookings where id=$1', [fx.booking]), 'Returned', 'the last unit back moves the booking to Returned')
+      await qdSettle(fx)
+      await qdRefuses('Owner', 'Close with pending quantity damage',
+        `insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at, reason)
+         values (gen_random_uuid(), $1, $2, 'Returned', 'Closed', $3, 'Owner', now(), 'Zero-value close for the damaged stock test')`,
+        [fx.booking, BRANCH, U.Owner], /gate\.close\.damage_pending/)
+      await qdApprove(first.finding)
+      await qdClose(fx)
+      assertEq(await one('select stage::text from bookings where id=$1', [fx.booking]), 'Closed', 'Close passes once the damage is decided')
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L164',
+  title: 'open quantity damage lowers capacity by the damaged qty from the moment it is recorded, with no double count against the hold, and stays down after Close (R-1222.16)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const fx = await qdOnRent('L164')
+      assertEq(await qdFree(fx.product, QD_BOOKED), 1, 'before the return: 4 in stock, 3 held')
+      assertEq(await qdFree(fx.product, QD_LATER), 4, 'before the return: all 4 free later')
+      const first = await qdReturnPass(fx, { sessionNo: 1, received: 2, damaged: 1 })
+      assertEq(await qdFree(fx.product, QD_BOOKED), 2, 'after the partial return: 1 still held, 1 damaged, 2 free')
+      assertEq(await qdFree(fx.product, QD_LATER), 3, 'later: the damaged unit is still out')
+      const avail = (await q(`select available_count from get_product_availability_with_holds($1, '2097-04-01 04:15:00+00', '2097-04-03 04:15:00+00')`, [fx.product])).rows[0].available_count
+      assertEq(Number(avail), 3, 'get_product_availability_with_holds agrees')
+      await as('Coordinator', async () => {
+        const rows = (await q('select qty_out from read_quantity_damage_out(array[$1]::uuid[])', [fx.product])).rows
+        assertEq(rows.length === 1 ? Number(rows[0].qty_out) : null, 1, 'the staff reader sees one damaged unit out')
+      })
+      // The reservation trigger refuses the fourth unit.
+      await db.exec('savepoint qd_next')
+      // Set up as admin with the Owner's identity: a signed-in direct insert on a confirmed booking is refused (R-1222.22).
+      await db.exec(`select set_config('app.current_user_id', '${U.Owner}', false); select set_config('request.jwt.claim.sub', '${U.Owner}', false);`)
+      const other = await one(`insert into booking_lines (client_uuid, booking_id, line_type, product_id, description, qty, days, rate, created_by)
+        values (gen_random_uuid(), $1, 'Equipment', $2, 'L164 next', 4, 2, 100, $3) returning id`, [fx.booking, fx.product, U.Owner])
+      await db.exec(`select set_config('app.current_user_id', '', false); select set_config('request.jwt.claim.sub', '', false);`)
+      const hold = (n) => `insert into inventory_reservations (client_uuid, booking_id, booking_line_id, product_id, qty, period, created_by)
+        values (gen_random_uuid(), '${fx.booking}', '${other}', '${fx.product}', ${n}, ${QD_LATER}, '${U.Owner}')`
+      await qdRefuses(null, 'a hold on the damaged unit', hold(4), [], /Reservation rejected/)
+      await q(hold(3))
+      await db.exec('rollback to savepoint qd_next; release savepoint qd_next')
+      // Public calendar: one unit asked for on a later day is still free (3 of 4); four are not offered.
+      const day = async () => (await asAnon(() => q(`select available from public_availability(array[$1]::uuid[], '2097-04-01'::date, '2097-04-01'::date)`, [fx.product]))).rows[0]?.available
+      assertEq(await day(), true, 'the public calendar still offers the healthy stock')
+      await qdReturnPass(fx, { sessionNo: 2, received: 1, toReturned: true })
+      await qdSettle(fx)
+      await qdApprove(first.finding)
+      await qdClose(fx)
+      assertEq(await qdFree(fx.product, QD_BOOKED), 3, 'after Close: the damaged unit stays out in the booked window')
+      assertEq(await qdFree(fx.product, QD_LATER), 3, 'after Close: and later')
+    })
+    // The public calendar takes the damaged unit away when it is the last one.
+    await undone(async () => {
+      const fx = await qdOnRent('L164b', { stock: 1, lineQty: 1 })
+      const day = async () => (await asAnon(() => q(`select available from public_availability(array[$1]::uuid[], '2097-04-01'::date, '2097-04-01'::date)`, [fx.product]))).rows[0]?.available
+      assertEq(await day(), true, 'the only unit is free on a later day while out on rent')
+      await qdReturnPass(fx, { sessionNo: 1, received: 1, damaged: 1, toReturned: true })
+      assertEq(await day(), false, 'once it comes back damaged, the public calendar does not offer it')
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L165',
+  title: 'repair clears the finding and returns the units to stock; capacity is whole again (R-1222.16, 0345)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const { fx, finding } = await qdClosed('L165')
+      const key = crypto.randomUUID()
+      const result = await qdResolve('Technician', finding, 'Repaired', 'Seams restitched and tested', key)
+      assertEq(result.outcome, 'Repaired', 'the Technician repairs it')
+      const row = (await q('select repaired_at is not null as repaired, repaired_by, written_off_at from damage_findings where id=$1', [finding])).rows[0]
+      assertEq(row.repaired, true, 'the finding is stamped repaired')
+      assertEq(row.repaired_by, U.Technician, 'by the Technician')
+      assertEq(await one('select total_quantity from products where id=$1', [fx.product]), 4, 'repair does not change the stock count')
+      assertEq(await qdFree(fx.product, QD_LATER), 4, 'all four units are free again')
+      assertEq(Number(await one('select count(*) from audit_events where client_uuid=$1 and table_name=$2', [key, 'damage_findings'])), 1, 'one audit row')
+      await qdRefuses('Manager', 'a second resolution', 'select resolve_quantity_damage_finding($1, $2, $3, $4)',
+        [finding, 'Written off', 'Second decision on the same damage', crypto.randomUUID()], /already_resolved/)
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L166',
+  title: 'write-off clears the finding and lowers total_quantity by the qty, never below zero; capacity stays consistent (R-1222.16, 0345)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const { fx, finding } = await qdClosed('L166')
+      assertEq(await qdFree(fx.product, QD_LATER), 3, 'before the write-off: 3 free')
+      await qdRefuses('Manager', 'a write-off without a reason', 'select resolve_quantity_damage_finding($1, $2, $3, $4)',
+        [finding, 'Written off', 'torn', crypto.randomUUID()], /damage\.quantity\.reason/)
+      const result = await qdResolve('Manager', finding, 'Written off', 'Beyond repair, disposed of', crypto.randomUUID())
+      assertEq(result.total_quantity, 3, 'the write-off returns the new stock count')
+      assertEq(await one('select total_quantity from products where id=$1', [fx.product]), 3, 'total_quantity went down by one')
+      assertEq(await qdFree(fx.product, QD_LATER), 3, 'capacity is unchanged: the unit left stock instead of being out damaged')
+      assertEq(Number(await one('select delta from stock_adjustments where product_id=$1', [fx.product])), -1, 'the stock ledger records the write-off')
+      assertEq(Number(await one('select count(*) from products where id=$1', [fx.product])), 1, 'the product row is never deleted')
+    })
+    await undone(async () => {
+      const { fx, finding } = await qdClosed('L166b')
+      await q('update products set total_quantity = 0 where id = $1', [fx.product])
+      await qdRefuses('Owner', 'a write-off below zero', 'select resolve_quantity_damage_finding($1, $2, $3, $4)',
+        [finding, 'Written off', 'Beyond repair, disposed of', crypto.randomUUID()], /write_off_below_zero/)
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L167',
+  title: 'replays with the same client_uuid write once: the finding, the repair and the write-off (Law 8)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const fx = await qdOnRent('L167')
+      const key = crypto.randomUUID()
+      const pass = await qdReturnPass(fx, { sessionNo: 1, received: 2, damaged: 1, findingKey: key })
+      await as('Warehouse', () => q(`insert into damage_findings (client_uuid, source, return_line_id, product_id, qty, damage_type, description, severity, created_by)
+        values ($1, 'Return inspection', $2, $3, 1, 'Damaged', 'Torn seams on returned sandbags', 'Not assessed', $4) on conflict (client_uuid) do nothing`,
+        [key, pass.returnLine, fx.product, U.Warehouse]))
+      assertEq(Number(await one('select count(*) from damage_findings where return_line_id=$1', [pass.returnLine])), 1, 'a replayed finding is written once')
+      await qdReturnPass(fx, { sessionNo: 2, received: 1, toReturned: true })
+      await qdSettle(fx)
+      await qdApprove(pass.finding)
+      await qdClose(fx)
+      const writeOff = crypto.randomUUID()
+      const a = await qdResolve('Owner', pass.finding, 'Written off', 'Beyond repair, disposed of', writeOff)
+      const b = await qdResolve('Owner', pass.finding, 'Written off', 'Beyond repair, disposed of', writeOff)
+      assertEq(b.replayed, true, 'the replay is recognised')
+      assertEq(b.total_quantity, a.total_quantity, 'the replay returns the same result')
+      assertEq(await one('select total_quantity from products where id=$1', [fx.product]), 3, 'stock went down once')
+      assertEq(Number(await one('select count(*) from stock_adjustments where product_id=$1', [fx.product])), 1, 'one stock ledger row')
+      assertEq(Number(await one('select count(*) from audit_events where client_uuid=$1', [writeOff])), 1, 'one audit row')
+      await qdRefuses('Owner', 'the same key used for another outcome', 'select resolve_quantity_damage_finding($1, $2, $3, $4)',
+        [pass.finding, 'Repaired', 'Seams restitched and tested', writeOff], /idempotency_conflict/)
+    })
+    await undone(async () => {
+      const { finding } = await qdClosed('L167b')
+      const key = crypto.randomUUID()
+      const a = await qdResolve('Manager', finding, 'Repaired', 'Seams restitched and tested', key)
+      const b = await qdResolve('Manager', finding, 'Repaired', 'Seams restitched and tested', key)
+      assertEq(b.replayed, true, 'a replayed repair is recognised')
+      assertEq(b.damage_finding_id, a.damage_finding_id, 'and returns the same finding')
+      assertEq(Number(await one('select count(*) from audit_events where client_uuid=$1', [key])), 1, 'one audit row for the repair')
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L168',
+  title: 'roles without damage authority are refused: Warehouse cannot repair, Technician and Coordinator cannot write off, Driver and Client cannot clear (0184, 0140 roles)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const { fx, finding } = await qdClosed('L168')
+      const resolve = 'select resolve_quantity_damage_finding($1, $2, $3, $4)'
+      for (const role of ['Warehouse', 'Coordinator', 'Accounts', 'Driver', 'Client']) {
+        await qdRefuses(role, `${role} repairs`, resolve, [finding, 'Repaired', 'Seams restitched and tested', crypto.randomUUID()], /repair_role|permission denied/i)
+      }
+      for (const role of ['Technician', 'Warehouse', 'Coordinator', 'Accounts', 'Driver', 'Client']) {
+        await qdRefuses(role, `${role} writes off`, resolve, [finding, 'Written off', 'Beyond repair, disposed of', crypto.randomUUID()], /write_off_role|permission denied/i)
+      }
+      await qdRefuses('Warehouse', 'Warehouse stamps the repair by hand', 'update damage_findings set repaired_at=now(), repaired_by=$2 where id=$1', [finding, U.Warehouse], /resolve_rpc/)
+      assertEq(await one('select repaired_at is null and written_off_at is null from damage_findings where id=$1', [finding]), true, 'every refusal left the finding open')
+      assertEq(await one('select total_quantity from products where id=$1', [fx.product]), 4, 'and the stock untouched')
+    })
+  },
+})
+
+STEPS.push({
+  id: 'L169',
+  title: 'serial damage is unchanged: a unit finding carries no product or qty, still blocks reserving its unit and is outside the quantity action and capacity; a quantity finding needs its own photo (0234, 0345)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      // Quantity: no photo linked to the finding, Return cannot complete.
+      const fx = await qdOnRent('L169')
+      await qdReturnPass(fx, { sessionNo: 1, received: 2, damaged: 1, photo: false, refuseCompletion: /photo/i })
+    })
+    await undone(async () => {
+      // Serial: the unit-linked finding behaves as before 0345.
+      const rl = await one(`select rl.id from return_lines rl join booking_lines bl on bl.id = rl.booking_line_id
+        where bl.product_id = $1 limit 1`, [SERIAL_PRODUCT])
+      const anyLine = rl ?? await as('Warehouse', async () => {
+        const session = crypto.randomUUID()
+        await q(`insert into operation_sessions (id, client_uuid, booking_id, operation, session_no, state, warehouse_staff_id, created_by)
+          values ($1, gen_random_uuid(), $2, 'Return', 99, 'In Progress', $3, $3)`, [session, bookingIds.a, U.Warehouse])
+        return one(`insert into return_lines (client_uuid, booking_line_id, session_id, state, qty_expected, created_by)
+          values (gen_random_uuid(), (select id from booking_lines where booking_id=$1 limit 1), $2, 'Outstanding', 1, $3) returning id`, [bookingIds.a, session, U.Warehouse])
+      })
+      const id = await as('Warehouse', () => one(`insert into damage_findings (client_uuid, source, return_line_id, unit_id, damage_type, description, severity, created_by)
+        values (gen_random_uuid(), 'Return inspection', $1, $2, 'Damaged', 'Cracked rear element', 'Not assessed', $3) returning id`, [anyLine, UNITS[2], U.Warehouse]))
+      const row = (await q('select product_id, qty from damage_findings where id=$1', [id])).rows[0]
+      assertEq(row.product_id === null && row.qty === null, true, 'a serial finding carries no product or qty')
+      await qdRefuses(null, 'reserving the damaged unit', `insert into inventory_reservations (client_uuid, booking_id, booking_line_id, asset_id, period, created_by)
+        values (gen_random_uuid(), $1, (select id from booking_lines where booking_id=$1 limit 1), $2, ${QD_LATER}, $3)`, [bookingIds.a, UNITS[2], U.Owner], /damage_finding/)
+      await as('Technician', () => q('update damage_findings set repair_notes = $2 where id = $1', [id, 'Noted by the workshop']))
+      await qdRefuses('Manager', 'the quantity action on a serial finding', 'select resolve_quantity_damage_finding($1, $2, $3, $4)',
+        [id, 'Repaired', 'Seams restitched and tested', crypto.randomUUID()], /not_found/)
+      assertEq(Number(await one(`select quantity_damage_out($1, ${QD_LATER})`, [SERIAL_PRODUCT])), 0, 'serial damage is not counted as quantity damage')
+    })
+  },
+})
+
+/* FIX 2026-12-22 (AGB audit, 0346-0349): steps L170-L182. deniedIn() refuses a write inside the
+   step's own undone() transaction and rolls back to a savepoint, so the step can go on and assert
+   more in the same transaction. */
+const deniedIn = (role, what, text, params, matcher) => as(role, async () => {
+  await q('savepoint agb_probe')
+  try {
+    return await refuses(what, text, params, matcher)
+  } finally {
+    await q('rollback to savepoint agb_probe')
+  }
+})
+const agbBooking = (window, client = OTHER_CLIENT) => one(
+  `insert into bookings (client_uuid, booking_no, client_id, branch_id, pickup_at, return_at, delivery_type, stage, created_by, updated_by)
+   values (gen_random_uuid(), next_document_number('booking'), $1, $2, $3, $4, 'Client Pickup', 'Quote', $5, $5) returning id`,
+  [client, BRANCH, window[0], window[1], U.Owner])
+
+// STEP L170: deposit balances move only through deposit movements (AGB-01, 0346)
+STEPS.push({
+  id: 'L170',
+  title: 'security_deposits balance columns change only through deposit_movements: no role lowers refunded/received/applied/pending directly; a Received movement and the Owner release still move them (AGB-01, 0346)',
+  expect: 'green',
+  run: async () => {
+    const gate = /gate\.deposit\.balance_direct_write/
+    await undone(async () => {
+      const booking = await agbBooking(['2101-01-05T04:00:00Z', '2101-01-07T04:00:00Z'])
+      const balances = async (id) => (await q('select received_amount::numeric r, refunded_amount::numeric f, applied_amount::numeric a, pending_amount::numeric p from security_deposits where id = $1', [id])).rows[0]
+      // Born holding nothing, whatever the browser sends.
+      const dep = await as('Accounts', () => one(`insert into security_deposits (client_uuid, deposit_no, booking_id, client_id, branch_id, required_amount, received_amount, refunded_amount, pending_amount)
+        values (gen_random_uuid(), 'DEP-L170-1', $1, $2, $3, 1000, 5000, 0, 0) returning id`, [booking, OTHER_CLIENT, BRANCH]))
+      let b = await balances(dep)
+      assertEq(`${Number(b.r)}/${Number(b.p)}`, '0/1000', 'a new deposit holds nothing and owes the required amount, whatever received_amount was sent')
+      // The legitimate path: a Received movement, summed by sync_deposit_balances.
+      // RULING 2026-12-23 (R-1223.2, 0362): signed in, only record_security_deposit writes it (L190).
+      const received = `insert into deposit_movements (client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by)
+        values (gen_random_uuid(), 'DM-L170-R', $1, 'Received', 1000, $2)`
+      await deniedIn('Accounts', 'Accounts writes a received deposit directly', received, [dep, U.Accounts], /gate\.deposit\.record_direct/)
+      await asOwnerOfTheDatabase(() => q(received, [dep, U.Accounts]))
+      b = await balances(dep)
+      assertEq(`${Number(b.r)}/${Number(b.f)}/${Number(b.p)}`, '1000/0/0', 'a Received movement moves the balances')
+      // The attack: a direct UPDATE that marks the deposit returned without a movement (0333 bypass).
+      for (const role of ['Accounts', 'Manager', 'Coordinator', 'Admin']) {
+        await deniedIn(role, `${role} sets refunded_amount directly`, 'update security_deposits set refunded_amount = received_amount where id = $1', [dep], gate)
+      }
+      await deniedIn('Accounts', 'Accounts zeroes received_amount', 'update security_deposits set received_amount = 0 where id = $1', [dep], gate)
+      await deniedIn('Accounts', 'Accounts sets applied_amount', 'update security_deposits set applied_amount = 1000 where id = $1', [dep], gate)
+      await deniedIn('Accounts', 'Accounts sets pending_amount', 'update security_deposits set pending_amount = 999 where id = $1', [dep], gate)
+      await deniedIn('Manager', 'Manager moves the deposit to another booking', 'update security_deposits set booking_id = (select id from bookings where id <> $2 order by created_at limit 1) where id = $1', [dep, booking], gate)
+      b = await balances(dep)
+      assertEq(`${Number(b.r)}/${Number(b.f)}`, '1000/0', 'nothing was refunded by the refused writes')
+      // Changing what is required still works and re-derives what is pending.
+      await as('Accounts', () => q('update security_deposits set required_amount = 1500 where id = $1', [dep]))
+      assertEq(Number((await balances(dep)).p), 500, 'raising the requirement re-derives pending from what was received')
+      // The Owner's release (0333) is a movement and still moves refunded_amount.
+      await as('Owner', () => q(`insert into deposit_movements (client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by)
+        values (gen_random_uuid(), 'DM-L170-X', $1, 'Released', 1000, $2)`, [dep, U.Owner]))
+      assertEq(Number((await balances(dep)).f), 1000, 'the Owner release refunds through the movement path')
+    })
+  },
+})
+
+// STEP L190: Record Deposit unlocks Close (R-1223.2, O-107, 0362)
+STEPS.push({
+  id: 'L190',
+  title: 'a rental that needs a deposit closes after Record Deposit (in two parts) and the Owner refund, with no skip; the invoice never moves (R-1223.2, 0362)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const id = bookingIds.c
+      await asOwnerOfTheDatabase(() => q('update bookings set deposit_required = 5000 where id = $1', [id]))
+      const record = (role, amount) => as(role, () => one("select record_security_deposit($1, gen_random_uuid(), $2, 'Cash') ->> 'held'", [id, amount]))
+      assertEq(Number(await record('Coordinator', 2000)), 2000, 'the first part is held')
+      await as('Warehouse', async () => {
+        await actionPackRental({ key: 'c', actor: 'Warehouse', units: [{ id: UNITS[0], serial: 'SN-C1' }] })
+        await actionHandoverRental({ key: 'c', actor: 'Warehouse', signerName: 'Lifecycle Client Signer', reason: 'Handover completed with client signature' })
+      })
+      assertEq(Number(await record('Accounts', 3000)), 5000, 'the rest is held')
+      await as('Warehouse', () => actionReturnRental({ key: 'c', actor: 'Warehouse', returnedUnits: [{ id: UNITS[0] }] }))
+      await settleInvoice('c', U.Accounts)
+      const bill = async () => (await asOwnerOfTheDatabase(() => q('select total_amount, paid_amount, outstanding_amount, status from invoices where booking_id = $1 order by id', [id]))).rows
+      const before = JSON.stringify(await bill())
+      const close = `insert into booking_stage_transitions (client_uuid, booking_id, branch_id, from_stage, to_stage, actor_id, actor_role, occurred_at, reason)
+        values (gen_random_uuid(), $1, $2, 'Returned', 'Closed', $3, 'Owner', now(), 'Deposit returned to the client in full')`
+      await deniedIn('Owner', 'Close while the deposit is held', close, [id, BRANCH, U.Owner], /unresolved security deposit/i)
+      const dep = await asOwnerOfTheDatabase(() => one('select id from security_deposits where booking_id = $1', [id]))
+      await as('Owner', () => q(`insert into deposit_movements (client_uuid, movement_no, security_deposit_id, movement_type, amount, handled_by)
+        values (gen_random_uuid(), 'DM-L190-X', $1, 'Released', 5000, $2)`, [dep, U.Owner]))
+      assertEq(JSON.stringify(await bill()), before, 'taking and refunding a deposit left the invoice alone (Law 5)')
+      await as('Owner', () => q(close, [id, BRANCH, U.Owner]))
+      assertEq(await stageOf('c'), 'Closed', 'the rental closes with no deposit skip')
+    })
+  },
+})
+
+// STEP L171: expense approval cannot be skipped, forged or self-granted (AGB-02, 0346)
+STEPS.push({
+  id: 'L171',
+  title: 'expenses: no INSERT as Approved/Paid, created_by is the session and fixed, approved_by comes only from the approval, Paid needs Approved; another person approving then Paid still works (AGB-02, 0346)',
+  expect: 'green',
+  run: async () => {
+    const cat = await one('select id from expense_categories order by created_at limit 1')
+    assert(cat !== null, 'an expense category exists')
+    const insert = (status, createdBy, approvedBy = null) => [
+      `insert into expenses (client_uuid, expense_no, category_id, branch_id, vendor_name, amount, description, status, created_by, approved_by, approved_at)
+       values (gen_random_uuid(), $1, $2, $3, 'L171 vendor', 900, 'L171 expense', $4, $5, $6, case when $6::uuid is null then null else now() end) returning id`,
+      [`EXP-L171-${crypto.randomUUID().slice(0, 8)}`, cat, BRANCH, status, createdBy, approvedBy],
+    ]
+    await undone(async () => {
+      for (const status of ['Approved', 'Paid']) {
+        await deniedIn('Accounts', `Accounts records an expense already ${status}`, ...insert(status, U.Accounts), /gate\.expense\.insert_decided/)
+      }
+      await deniedIn('Accounts', 'Accounts records an Approved expense naming the Owner as approver', ...insert('Approved', U.Accounts, U.Owner), /gate\.expense\.insert_decided/)
+      // created_by is the session, not the value sent.
+      const exp = await as('Accounts', () => one(...insert('Pending Approval', U.Owner, U.Owner)))
+      const row = async () => (await q('select status::text, created_by, approved_by from expenses where id = $1', [exp])).rows[0]
+      let r = await row()
+      assertEq(r.created_by, U.Accounts, 'created_by is the recorder, not the Owner it named')
+      assertEq(r.approved_by, null, 'approved_by sent at insert is dropped')
+      await deniedIn('Accounts', 'Accounts approves its own expense', "update expenses set status = 'Approved' where id = $1", [exp], /self-approval/)
+      await deniedIn('Accounts', 'Accounts rewrites created_by', 'update expenses set created_by = $2 where id = $1', [exp, U.Manager], /gate\.expense\.created_by_fixed/)
+      await deniedIn('Accounts', 'Accounts moves Pending Approval straight to Paid', "update expenses set status = 'Paid' where id = $1", [exp], /gate\.expense\.paid_needs_approval/)
+      await deniedIn('Accounts', 'Accounts names the Owner as approver without approving', 'update expenses set approved_by = $2, approved_at = now() where id = $1', [exp, U.Owner], /gate\.expense\.approver_fixed/)
+      // The legitimate path: another person approves, then it is paid.
+      await as('Owner', () => q("update expenses set status = 'Approved', approved_by = $2 where id = $1", [exp, U.Manager]))
+      r = await row()
+      assertEq(`${r.status}/${r.approved_by}`, `Approved/${U.Owner}`, 'the Owner approves and is recorded as the approver')
+      await deniedIn('Accounts', 'Accounts rewrites the approver after approval', 'update expenses set approved_by = $2 where id = $1', [exp, U.Accounts], /gate\.expense\.approver_fixed/)
+      await as('Accounts', () => q("update expenses set status = 'Paid' where id = $1", [exp]))
+      assertEq((await row()).status, 'Paid', 'an approved expense is marked Paid')
+    })
+  },
+})
+
+// STEP L172: closing a booking locks its evidence (AGB-03, 0347)
+STEPS.push({
+  id: 'L172',
+  title: 'moving a booking to Closed sets evidence_files.locked_at on files referenced by the booking or its sessions; the locked reference cannot then be removed, and other files stay open (AGB-03, 0347)',
+  expect: 'green',
+  run: async () => {
+    const fileSql = `insert into evidence_files (client_uuid, content_hash, storage_path, original_filename, media_type, format, size_bytes, category, created_by)
+      values (gen_random_uuid(), gen_random_uuid()::text, gen_random_uuid()::text, $1, 'Image', 'jpeg', 100, 'Damage', $2) returning id`
+    await undone(async () => {
+      const booking = await agbBooking(['2101-02-05T04:00:00Z', '2101-02-07T04:00:00Z'])
+      const other = await agbBooking(['2101-02-05T04:00:00Z', '2101-02-07T04:00:00Z'])
+      const session = await one(`insert into operation_sessions (client_uuid, booking_id, operation, warehouse_staff_id, created_by)
+        values (gen_random_uuid(), $1, 'Packing', $2, $2) returning id`, [booking, U.Warehouse])
+      const direct = await one(fileSql, ['l172-direct.jpg', U.Warehouse])
+      const viaSession = await one(fileSql, ['l172-session.jpg', U.Warehouse])
+      const elsewhere = await one(fileSql, ['l172-other.jpg', U.Warehouse])
+      const ref = await one(`insert into evidence_references (client_uuid, evidence_file_id, operation_stage, booking_id, created_by)
+        values (gen_random_uuid(), $1, 'Damage', $2, $3) returning id`, [direct, booking, U.Warehouse])
+      await q(`insert into evidence_references (client_uuid, evidence_file_id, operation_stage, session_id, booking_id, created_by)
+        values (gen_random_uuid(), $1, 'Packing', $2, $3, $4)`, [viaSession, session, booking, U.Warehouse])
+      await q(`insert into evidence_references (client_uuid, evidence_file_id, operation_stage, booking_id, created_by)
+        values (gen_random_uuid(), $1, 'Damage', $2, $3)`, [elsewhere, other, U.Warehouse])
+      const locked = async (id) => Boolean(await one('select locked_at is not null from evidence_files where id = $1', [id]))
+      assert(!(await locked(direct)), 'evidence is open while the booking is open')
+      await q("update bookings set stage = 'Closed', closed_at = now() where id = $1", [booking])
+      assert(await locked(direct), 'a file referenced by the closed booking is locked')
+      assert(await locked(viaSession), 'a file referenced through a session of the closed booking is locked')
+      assert(!(await locked(elsewhere)), 'a file of another booking stays open')
+      await deniedIn('Warehouse', 'Warehouse soft-removes evidence of a closed booking',
+        "update evidence_references set removed_at = now(), removal_reason = 'L172 tidy up' where id = $1", [ref], /locked/)
+      await deniedIn('Warehouse', 'Warehouse links the locked file again',
+        `insert into evidence_references (client_uuid, evidence_file_id, operation_stage, booking_id, created_by)
+         values (gen_random_uuid(), $1, 'Damage', $2, $3)`, [direct, booking, U.Warehouse], /locked/)
+    })
+  },
+})
+
+// STEP L173: every evidence anchor agrees with booking_id (AGB-04, 0347)
+STEPS.push({
+  id: 'L173',
+  title: 'an evidence reference whose session belongs to another booking than its booking_id is refused; a session of the same booking is accepted (AGB-04, 0347)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const mine = await agbBooking(['2101-02-10T04:00:00Z', '2101-02-12T04:00:00Z'])
+      const theirs = await agbBooking(['2101-02-10T04:00:00Z', '2101-02-12T04:00:00Z'])
+      const session = async (b) => one(`insert into operation_sessions (client_uuid, booking_id, operation, warehouse_staff_id, created_by)
+        values (gen_random_uuid(), $1, 'Packing', $2, $2) returning id`, [b, U.Owner])
+      const mineSession = await session(mine)
+      const theirSession = await session(theirs)
+      const file = await one(`insert into evidence_files (client_uuid, content_hash, storage_path, original_filename, media_type, format, size_bytes, category, created_by)
+        values (gen_random_uuid(), gen_random_uuid()::text, gen_random_uuid()::text, 'l173.jpg', 'Image', 'jpeg', 100, 'Damage', $1) returning id`, [U.Warehouse])
+      const link = `insert into evidence_references (client_uuid, evidence_file_id, operation_stage, session_id, booking_id, created_by)
+        values (gen_random_uuid(), $1, 'Packing', $2, $3, $4)`
+      await deniedIn('Warehouse', 'Warehouse anchors a session of another booking under its own booking_id', link,
+        [file, theirSession, mine, U.Warehouse], /gate\.evidence\.anchor_mismatch/)
+      await as('Warehouse', () => q(link, [file, mineSession, mine, U.Warehouse]))
+      assertEq(Number(await one('select count(*) from evidence_references where evidence_file_id = $1', [file])), 1, 'the matching session is linked')
+      const ref = await one('select id from evidence_references where evidence_file_id = $1', [file])
+      await deniedIn('Warehouse', 'Warehouse re-points the session to another booking', 'update evidence_references set session_id = $2 where id = $1',
+        [ref, theirSession], /gate\.evidence\.anchor_mismatch/)
+    })
+  },
+})
+
+const agbRequest = async (qty, unit, status = 'Submitted') => one(
+  `insert into purchase_requests (client_uuid, pr_no, product_id, quantity, estimated_unit_cost, total_estimated_cost, status, requested_by, created_by, updated_by)
+   values (gen_random_uuid(), $1, $2, $3, $4, $5, $6::purchase_request_status, $7, $7, $7) returning id`,
+  [`L17x-${crypto.randomUUID().slice(0, 8)}`, QTY_PRODUCT, qty, unit, qty * unit, status, U.Coordinator])
+const agbApprove = (role, id) => as(role, () => q("update purchase_requests set status = 'Approved' where id = $1", [id]))
+const agbApprover = (id) => one('select approved_by from purchase_requests where id = $1', [id])
+
+// STEP L174: approved_by is the real decider (AGB-06, 0348)
+STEPS.push({
+  id: 'L174',
+  title: 'purchase requests: approved_by is set by the database to whoever approved, never the value sent, and cannot be set before or after (AGB-06, 0348)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const small = await agbRequest(1, 100)
+      await as('Manager', () => q("update purchase_requests set status = 'Approved', approved_by = $2 where id = $1", [small, U.Owner]))
+      assertEq(await agbApprover(small), U.Manager, 'a Manager approval naming the Owner is recorded as the Manager')
+      await deniedIn('Manager', 'Manager rewrites the approver to the Owner', 'update purchase_requests set approved_by = $2 where id = $1', [small, U.Owner], /gate\.purchase\.approver_fixed/)
+      await deniedIn('Coordinator', 'Coordinator files a request with an approver already named',
+        `insert into purchase_requests (client_uuid, pr_no, product_id, quantity, estimated_unit_cost, total_estimated_cost, status, requested_by, created_by, updated_by, approved_by)
+         values (gen_random_uuid(), 'L174-PRE', $1, 1, 100, 100, 'Submitted', $2, $2, $2, $3)`, [QTY_PRODUCT, U.Coordinator, U.Manager], /gate\.purchase\.approver_fixed/)
+      const big = await agbRequest(1, 60000)
+      await agbApprove('Owner', big)
+      assertEq(await agbApprover(big), U.Owner, 'the Owner approval records the Owner')
+      await as('Coordinator', () => q("update purchase_requests set status = 'Ordered' where id = $1", [big]))
+      assertEq(await agbApprover(big), U.Owner, 'ordering keeps the approver')
+    })
+  },
+})
+
+// STEP L175: what was approved does not change without a new decision (AGB-05, 0348)
+STEPS.push({
+  id: 'L175',
+  title: 'purchase requests: after approval the product and quantity change only by an approver (the Owner when the Owner decided), and nobody but the Owner raises the cost of an Owner decision (AGB-05, 0348)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      // Decided by the Owner at Rs 60,000.
+      const big = await agbRequest(1, 60000)
+      await agbApprove('Owner', big)
+      await deniedIn('Manager', 'Manager swaps the product of an Owner-approved request', 'update purchase_requests set product_id = $2 where id = $1', [big, SERIAL_PRODUCT], /gate\.purchase\.owner_threshold/)
+      await deniedIn('Coordinator', 'Coordinator swaps the product', 'update purchase_requests set product_id = $2 where id = $1', [big, SERIAL_PRODUCT], /gate\.purchase\.approved_content/)
+      await deniedIn('Manager', 'Manager doubles the quantity', 'update purchase_requests set quantity = 2 where id = $1', [big], /gate\.purchase\.owner_threshold/)
+      await as('Owner', () => q('update purchase_requests set product_id = $2 where id = $1', [big, SERIAL_PRODUCT]))
+      assertEq(await one('select product_id from purchase_requests where id = $1', [big]), SERIAL_PRODUCT, 'the Owner may change what the Owner approved')
+      // Decided by the Owner below the threshold: still the Owner's decision.
+      const ownerSmall = await agbRequest(1, 100)
+      await agbApprove('Owner', ownerSmall)
+      await deniedIn('Manager', 'Manager raises the cost of an Owner decision', 'update purchase_requests set estimated_unit_cost = 200, total_estimated_cost = 200 where id = $1', [ownerSmall], /gate\.purchase\.owner_threshold/)
+      await as('Manager', () => q('update purchase_requests set estimated_unit_cost = 80, total_estimated_cost = 80 where id = $1', [ownerSmall]))
+      assertEq(Number(await one('select total_estimated_cost from purchase_requests where id = $1', [ownerSmall])), 80, 'lowering the cost is not a new decision')
+      // Decided by a Manager.
+      const mgr = await agbRequest(1, 100)
+      await agbApprove('Manager', mgr)
+      await deniedIn('Coordinator', 'Coordinator changes the quantity of an approved request', 'update purchase_requests set quantity = 3 where id = $1', [mgr], /gate\.purchase\.approved_content/)
+      await deniedIn('Warehouse', 'Warehouse changes the quantity of an approved request', 'update purchase_requests set quantity = 3 where id = $1', [mgr])
+      await as('Manager', () => q('update purchase_requests set quantity = 2 where id = $1', [mgr]))
+      assertEq(Number(await one('select quantity from purchase_requests where id = $1', [mgr])), 2, 'a Manager re-decides the quantity of a Manager approval')
+      assertEq(await agbApprover(mgr), U.Manager, 'the re-decision records the Manager')
+    })
+  },
+})
+
+// STEP L176: taking an approval back is a decision (AGB-07, 0348)
+STEPS.push({
+  id: 'L176',
+  title: 'purchase requests: taking back or cancelling an Approved or Ordered request needs an approver, the Owner for an Owner decision, and clears approved_by (AGB-07, 0348; AUD-005, 0359)',
+  expect: 'green',
+  run: async () => {
+    const back = "update purchase_requests set status = $2::purchase_request_status where id = $1"
+    await undone(async () => {
+      const big = await agbRequest(1, 60000)
+      await agbApprove('Owner', big)
+      await as('Coordinator', () => q("update purchase_requests set status = 'Ordered' where id = $1", [big]))
+      await deniedIn('Coordinator', 'Coordinator takes back an ordered request', back, [big, 'Submitted'], /gate\.purchase\.approval_rank/)
+      await deniedIn('Manager', 'Manager takes back an Owner approval', back, [big, 'Submitted'], /gate\.purchase\.owner_threshold/)
+      // AUD-005 (0359): cancelling undoes the approval as well.
+      for (const role of ['Coordinator', 'Accounts', 'Warehouse', 'Technician', 'Driver']) {
+        await deniedIn(role, `${role} cancels a request the Owner approved and that is ordered`, back, [big, 'Cancelled'], /gate\.purchase\.approval_rank/)
+      }
+      await deniedIn('Manager', 'Manager cancels an Owner approval', back, [big, 'Cancelled'], /gate\.purchase\.owner_threshold/)
+      await as('Owner', () => q(back, [big, 'Submitted']))
+      assertEq(await agbApprover(big), null, 'taking the approval back clears approved_by')
+      const small = await agbRequest(1, 100)
+      await agbApprove('Manager', small)
+      await deniedIn('Coordinator', 'Coordinator moves an approved request back to Draft', back, [small, 'Draft'], /gate\.purchase\.approval_rank/)
+      await as('Manager', () => q(back, [small, 'Submitted']))
+      assertEq(`${await one('select status::text from purchase_requests where id = $1', [small])}/${await agbApprover(small)}`, 'Submitted/null', 'a Manager takes back a Manager approval')
+      // Owner approval below the threshold: still only the Owner takes it back.
+      const ownerSmall = await agbRequest(1, 100)
+      await agbApprove('Owner', ownerSmall)
+      await deniedIn('Manager', 'Manager takes back an Owner approval below the threshold', back, [ownerSmall, 'Submitted'], /gate\.purchase\.owner_threshold/)
+      await as('Owner', () => q(back, [ownerSmall, 'Cancelled']))
+      assertEq(`${await one('select status::text from purchase_requests where id = $1', [ownerSmall])}/${await agbApprover(ownerSmall)}`, 'Cancelled/null', 'the Owner cancels an approved request')
+      const undecided = await agbRequest(1, 100)
+      await as('Coordinator', () => q(back, [undecided, 'Cancelled']))
+      assertEq(await one('select status::text from purchase_requests where id = $1', [undecided]), 'Cancelled', 'a request nobody decided is still cancelled without an approver')
+    })
+  },
+})
+
+/* A booking with a priced line, made through create_booking as the Coordinator (estimate Rs 1,130). */
+const agbPricedBooking = async (key, window) => as('Coordinator', async () => (await createBooking({
+  key, window, actor: 'Coordinator',
+  lines: [{ productId: QTY_PRODUCT, description: `${key} cable`, qty: 1, days: 2, rate: 500 }],
+})).booking_id)
+const agbPay = (role, bookingId, amount, receivedBy, invoiceId = null) => as(role, () => one(
+  `insert into payments (client_uuid, payment_no, booking_id, invoice_id, client_id, branch_id, amount, payment_type, payment_date, received_by)
+   values (gen_random_uuid(), next_document_number('payment'), $1, $2, $3, $4, $5, 'Advance Payment', now(), $6) returning id`,
+  [bookingId, invoiceId, CLIENT, BRANCH, amount, receivedBy]))
+
+// STEP L177: no online allocation to a cancelled booking; a provider reference allocates once; the refund names its actor (AGB-08, AGB-13, AGB-16, 0349)
+STEPS.push({
+  id: 'L177',
+  title: 'allocate_payment_intent books nothing on a cancelled booking (paid, unallocated, refund_required) and still books an active one; a provider_ref is unique per provider; record_online_payment_refund records the session actor (AGB-08, AGB-13, AGB-16, 0349)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const live = await agbPricedBooking('l177_live', ['2101-03-05T04:00:00Z', '2101-03-07T04:00:00Z'])
+      const gone = await agbPricedBooking('l177_gone', ['2101-03-05T04:00:00Z', '2101-03-07T04:00:00Z'])
+      await rpcAs('Manager', 'select cancel_booking($1::jsonb)', [JSON.stringify({ booking_id: gone, client_uuid: crypto.randomUUID(), reason: 'L177 client cancelled the shoot' })])
+      const intent = (bookingId) => one(`insert into payment_intents (client_uuid, booking_id, client_id, provider, amount_paisa, status, expires_at)
+        values (gen_random_uuid()::text, $1, $2, 'fonepay', 50000, 'pending', now() + interval '1 hour') returning id`, [bookingId, CLIENT])
+      const goneIntent = await intent(gone)
+      const liveIntent = await intent(live)
+      await q("select set_config('request.jwt.claim.role', 'service_role', false)")
+      let goneRes, liveRes
+      try {
+        goneRes = await one("select public.allocate_payment_intent($1, 'L177-REF-GONE', '{}'::jsonb)", [goneIntent])
+        liveRes = await one("select public.allocate_payment_intent($1, 'L177-REF-LIVE', '{}'::jsonb)", [liveIntent])
+      } finally {
+        await q("select set_config('request.jwt.claim.role', '', false)")
+      }
+      assertEq(`${goneRes.status}/${goneRes.payment_id}/${goneRes.refund_required}/${goneRes.unallocated_reason}`, 'paid/null/true/booking_inactive',
+        'a cancelled booking gets no payment: the intent stays paid and needs a refund')
+      assertEq(Number(await one("select count(*) from payments where booking_id = $1", [gone])), 0, 'no payment row on the cancelled booking')
+      assert(liveRes.payment_id, 'an active booking is still allocated')
+      assertEq(await one("select status::text from payments where id = $1", [liveRes.payment_id]), 'Received', 'the active booking payment is Received')
+      // AGB-16: one provider transaction, one intent.
+      const dupe = await intent(live)
+      await q('savepoint agb_dupe')
+      await refuses('a second intent stores the same provider reference', "update payment_intents set provider_ref = 'L177-REF-LIVE' where id = $1", [dupe], /payment_intents_provider_ref_once|duplicate key/)
+      await q('rollback to savepoint agb_dupe')
+      // AGB-13: the refund of the unallocated money names the person recording it.
+      // Identified by app.current_user_id alone (no JWT subject): before 0349 the fallback read a users.role column that does not exist.
+      // RULING 2026-12-22: RC19-6, only the Owner records an online refund (0353).
+      const refund = await as('Owner', async () => {
+        await q("select set_config('request.jwt.claim.sub', '', false)")
+        return one("select public.record_online_payment_refund($1, 'wallet_refund', 'L177-RFND', 'Booking was cancelled before the payment')", [goneIntent])
+      })
+      assertEq(refund.status, 'refunded', 'the paid intent is refunded')
+      assertEq(await one('select refunded_by from payment_intents where id = $1', [goneIntent]), U.Owner, 'the refund is recorded under the session')
+    })
+  },
+})
+
+// STEP L178: an advance paid before the invoice existed counts on the invoice (AGB-09, 0349)
+STEPS.push({
+  id: 'L178',
+  title: 'an Advance Payment recorded with invoice_id null at Quote is counted by the draft invoice created at confirm, once, and its reversal is counted too (AGB-09, 0349)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const booking = await agbPricedBooking('l178', ['2101-04-05T04:00:00Z', '2101-04-07T04:00:00Z'])
+      const advance = await agbPay('Accounts', booking, 400, U.Accounts)
+      await as('Coordinator', () => transition('l178', 'Quote', 'Booked', 'Coordinator'))
+      const inv = await one("select id from invoices where booking_id = $1 and status <> 'Void' order by created_at limit 1", [booking])
+      assert(inv, 'confirm created a draft invoice')
+      const state = async () => (await q('select total_amount::numeric t, paid_amount::numeric p, outstanding_amount::numeric o from invoices where id = $1', [inv])).rows[0]
+      let s = await state()
+      assertEq(Number(s.p), 400, 'the advance paid before the invoice existed is counted as paid')
+      assertEq(Number(s.o), Number(s.t) - 400, 'outstanding is the total less the advance')
+      assertEq(Number(await one('select invoice_paid_net($1)', [inv])), 400, 'invoice_paid_net counts it too')
+      // A later payment against the invoice adds once; nothing is counted twice.
+      await agbPay('Accounts', booking, 200, U.Accounts, inv)
+      s = await state()
+      assertEq(Number(s.p), 600, 'a payment with the invoice adds to the advance, once')
+      // Reversing part of the unattached advance is counted on the invoice (Owner-only execution, 0362 / RC-21).
+      await as('Owner', () => q(`insert into payment_reversals (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
+        values (gen_random_uuid(), 'REV-L17x-' || substr(gen_random_uuid()::text, 1, 8), $1, 100, 'L178 part of the advance handed back', $2, $2)`, [advance, U.Owner]))
+      s = await state()
+      assertEq(Number(s.p), 500, 'the reversal of the unattached advance lowers paid')
+      assertEq(Number(s.o), Number(s.t) - 500, 'and raises outstanding by the same amount')
+    })
+  },
+})
+
+// STEP L179: reversals are audited and name their real actor (AGB-10, 0349)
+STEPS.push({
+  id: 'L179',
+  title: 'a payment reversal writes a money-movement audit row, and a browser session cannot name someone else as reversed_by or approved_by (AGB-10, 0349)',
+  expect: 'green',
+  run: async () => {
+    // Manager direct reversal insert is refused (Owner-only execution, 0362 / RC-21).
+    await undone(async () => {
+      const booking = await agbPricedBooking('l179m', ['2101-05-05T04:00:00Z', '2101-05-07T04:00:00Z'])
+      const pay = await agbPay('Accounts', booking, 300, U.Accounts)
+      await as('Manager', () => refuses(
+        'Manager cannot directly insert payment_reversals',
+        `insert into payment_reversals (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
+         values (gen_random_uuid(), 'REV-L17x-' || substr(gen_random_uuid()::text, 1, 8), $1, 50, 'L179 Manager direct attempt', $2, $2)`,
+        [pay, U.Manager],
+        /row-level security/i,
+      ))
+    })
+    // Owner executing a reversal cannot spoof reversed_by or approved_by as Manager; server binds to Owner and audits money movement.
+    await undone(async () => {
+      const booking = await agbPricedBooking('l179', ['2101-05-05T04:00:00Z', '2101-05-07T04:00:00Z'])
+      const pay = await agbPay('Accounts', booking, 300, U.Accounts)
+      const rev = await as('Owner', () => one(`insert into payment_reversals (client_uuid, reversal_no, original_payment_id, amount, reason, reversed_by, approved_by)
+        values (gen_random_uuid(), 'REV-L17x-' || substr(gen_random_uuid()::text, 1, 8), $1, 50, 'L179 reversal naming Manager instead of Owner', $2, $2) returning id`, [pay, U.Manager]))
+      const row = (await q('select reversed_by, approved_by from payment_reversals where id = $1', [rev])).rows[0]
+      assertEq(`${row.reversed_by}/${row.approved_by}`, `${U.Owner}/${U.Owner}`, 'the reversal names the Owner who recorded it, not the Manager it sent')
+      const audit = (await q("select event_class::text ec, actor_id from audit_events where table_name = 'payment_reversals' and record_id = $1", [rev])).rows
+      assertEq(audit.length, 1, 'one audit row for the reversal')
+      assertEq(`${audit[0].ec}/${audit[0].actor_id}`, `money movement/${U.Owner}`, 'the audit row is a money movement by the Owner')
+    })
+  },
+})
+
+// STEP L180: a manual payment names the real receiver (AGB-11, 0349)
+STEPS.push({
+  id: 'L180',
+  title: 'a payment recorded from a browser session stores the session as received_by, whatever it sends; a database-side write keeps its own value (AGB-11, 0349)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const booking = await agbPricedBooking('l180', ['2101-06-05T04:00:00Z', '2101-06-07T04:00:00Z'])
+      const forged = await agbPay('Coordinator', booking, 100, U.Owner)
+      assertEq(await one('select received_by from payments where id = $1', [forged]), U.Coordinator, 'a Coordinator cannot record a receipt in the Owner name')
+      const service = await one(`insert into payments (client_uuid, payment_no, booking_id, client_id, branch_id, amount, payment_type, payment_date, received_by)
+        values (gen_random_uuid(), next_document_number('payment'), $1, $2, $3, 100, 'Advance Payment', now(), $4) returning id`, [booking, CLIENT, BRANCH, U.Accounts])
+      assertEq(await one('select received_by from payments where id = $1', [service]), U.Accounts, 'a database-side write keeps the receiver it names')
+    })
+  },
+})
+
+// STEP L181: staff never resolve to a client (AGB-12, 0349, R-1221.9)
+STEPS.push({
+  id: 'L181',
+  title: 'auth_client_id: a deactivated staff account sharing a client email resolves to no client and reads none of its bookings; a Client users row and a portal user still resolve (AGB-12, 0349)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const shared = 'l181-shared@babinrentals.test'
+      await q('update clients set email = $2 where id = $1', [OTHER_CLIENT, shared])
+      await q('update users set email = $2 where id = $1', [U.Warehouse, shared])
+      const seen = (role) => as(role, async () => (await q('select public.auth_client_id() c, (select count(*)::int from bookings where client_id = $1) n', [OTHER_CLIENT])).rows[0])
+      let r = await seen('Warehouse')
+      assertEq(r.c, null, 'an active Warehouse account with the client email resolves to no client')
+      await q('update users set is_active = false, deactivated_at = now() where id = $1', [U.Warehouse])
+      r = await seen('Warehouse')
+      assertEq(`${r.c}/${r.n}`, 'null/0', 'a deactivated Warehouse account resolves to no client and reads none of its bookings')
+      // Unchanged (OD-7): what auth_user_role() returns for an inactive row.
+      // The legitimate paths: a portal user, and an active Client users row matched by email.
+      assertEq((await seen('Client')).c, CLIENT, 'the portal user still resolves to its client')
+      const clientUser = crypto.randomUUID()
+      await q('update users set email = $2 where id = $1', [U.Warehouse, 'l181-warehouse@babinrentals.test'])
+      await q(`insert into users (id, client_uuid, employee_code, email, full_name, mobile, primary_role, branch_id, is_active, created_by)
+        values ($1, gen_random_uuid(), 'LC-L181', $2, 'L181 Client Login', '9800000181', 'Client', $3, true, $4)`, [clientUser, shared, BRANCH, U.Owner])
+      r = await seen(clientUser)
+      assertEq(r.c, OTHER_CLIENT, 'an active Client users row resolves to the client with its email')
+      await q('update users set is_active = false, deactivated_at = now() where id = $1', [clientUser])
+      assertEq((await seen(clientUser)).c, null, 'a deactivated Client users row no longer resolves by email')
+    })
+  },
+})
+
+// STEP L182: voiding an invoice keeps the aal2 requirement (AGB-14, 0349)
+STEPS.push({
+  id: 'L182',
+  title: 'void_invoice: with two-step sign-in armed, Accounts at aal1 is refused and at aal2 voids (AGB-14, 0349)',
+  expect: 'green',
+  run: async () => {
+    const prior = await one("select current_setting('request.jwt.claims', true)")
+    await undone(async () => {
+      const booking = await agbBooking(['2101-07-05T04:00:00Z', '2101-07-07T04:00:00Z'], CLIENT)
+      const inv = await one(`insert into invoices (client_uuid, invoice_no, booking_id, client_id, branch_id, status, subtotal, total_amount, paid_amount, outstanding_amount, issue_date, due_date, created_by)
+        values (gen_random_uuid(), next_document_number('invoice'), $1, $2, $3, 'Sent', 1000, 1000, 0, 1000, current_date, current_date + 7, $4) returning id`, [booking, CLIENT, BRANCH, U.Accounts])
+      await as('Owner', () => q('select public.set_two_step_auth_enforcement(true)'))
+      const voidIt = `select void_invoice(jsonb_build_object('invoice_id', $1::uuid, 'reason', 'L182 invoice raised in error'))`
+      try {
+        await q("select set_config('request.jwt.claims', $1, false)", [JSON.stringify({ aal: 'aal1' })])
+        await deniedIn('Accounts', 'Accounts voids an invoice at aal1 while two-step sign-in is armed', voidIt, [inv], /gate\.invoice\.void_role/)
+        await q("select set_config('request.jwt.claims', $1, false)", [JSON.stringify({ aal: 'aal2' })])
+        await as('Accounts', () => q(voidIt, [inv]))
+        assertEq(await one('select status::text from invoices where id = $1', [inv]), 'Void', 'Accounts at aal2 voids the invoice')
+      } finally {
+        await q("select set_config('request.jwt.claims', $1, false)", [prior ?? ''])
+      }
+    })
+    assertEq(await one("select value #>> '{}' from settings where key = 'twoStepAuthRequired' and scope = 'org'") ?? 'false', 'false', 'two-step sign-in is unarmed again after the step')
+    // The RPC's own gate no longer has a role-list arm that skips aal2 (the 0193 invoice trigger also holds this line on the Void write).
+    assert(!/auth_is_finance_or_admin\(\) or/.test(await one("select pg_get_functiondef('public.void_invoice(jsonb)'::regprocedure)")),
+      'void_invoice has no role-list arm beside auth_is_finance_or_admin()')
+  },
+})
+// STEP L183: the calendar feed RPC is service-role only (PR 689, folded into 0329)
+STEPS.push({
+  id: 'L183',
+  title: 'get_calendar_feed is executable by service_role only, not by authenticated or anon (PR 689, 0329)',
+  expect: 'green',
+  run: async () => {
+    const rpc = 'public.get_calendar_feed(text)'
+    assertEq(await one(`select has_function_privilege('authenticated', $1, 'EXECUTE')`, [rpc]), false, `${rpc} is NOT executable by authenticated`)
+    assertEq(await one(`select has_function_privilege('anon', $1, 'EXECUTE')`, [rpc]), false, `${rpc} is NOT executable by anon`)
+    assertEq(await one(`select has_function_privilege('service_role', $1, 'EXECUTE')`, [rpc]), true, `${rpc} IS executable by service_role (the calendar-feed function)`)
+  },
+})
+STEPS.push({
+  id: 'L187',
+  title: 'RC19-3 and RC19-6: Warehouse reads no client ID type or digits; only the Owner records an online refund',
+  expect: 'green',
+  run: async () => {
+    const uid = await asOwnerOfTheDatabase(() =>
+      one('select auth_uid from online_profiles where id_doc_number is not null and id_doc_type is not null limit 1'))
+    assert(Boolean(uid), 'a profile with an ID exists')
+    const read = `select id_doc_type, id_doc_number from online_profiles_v where auth_uid = '${uid}'`
+    await as('Warehouse', async () => {
+      const row = (await q(read)).rows[0]
+      assert(Boolean(row), 'Warehouse still finds the client')
+      assertEq(row.id_doc_type, null, 'Warehouse reads no ID type (RC19-3)')
+      assertEq(row.id_doc_number, null, 'Warehouse reads no ID digits (RC19-3)')
+      assertEq((await q(`select * from online_profiles where auth_uid = '${uid}'`)).rows.length, 0, 'Warehouse reads no profile row directly')
+    })
+    await as('Coordinator', async () => {
+      const row = (await q(read)).rows[0]
+      assert(row.id_doc_type !== null && row.id_doc_number !== null, 'Coordinator still reads the masked ID')
+    })
+    for (const role of ['Owner', 'Admin', 'Manager', 'Accounts', 'Coordinator', 'Warehouse']) {
+      await as(role, async () => {
+        let message = ''
+        try {
+          await q(`select public.record_online_payment_refund(gen_random_uuid(), 'wallet_refund', 'R', 'r')`)
+        } catch (err) {
+          message = err.message
+        }
+        if (role === 'Owner') assert(/Payment intent not found/.test(message), `Owner passes the role check, got: ${message}`)
+        else assert(/GATE:MONEY_ROLE_REQUIRED/.test(message), `${role} cannot record a refund (RC19-6), got: ${message}`)
+      })
+    }
+  },
+})
+
+STEPS.push({
+  id: 'L188',
+  title: 'Coordinator reads the crew day rate and no TDS, net pay or payout notes; floor roles read neither (ruled 22 Dec)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+    const id = crypto.randomUUID()
+    const member = crypto.randomUUID()
+    await as('Owner', async () => {
+      await q(`insert into crew_members (id, client_uuid, full_name, position, engagement_type, pan_status, withholding_rate, day_rate, created_by)
+        values ($1, gen_random_uuid(), 'L188 Crew', 'Focus Puller', 'freelance', 'registered', 15.00, 5000.00, $2)`, [member, U.Owner])
+      await q(`insert into crew_bookings (id, client_uuid, crew_booking_no, crew_member_id, position, day_rate, days, start_date, end_date, state, payout_state, created_by)
+        values ($1, gen_random_uuid(), 'CB-2099-0163', $2, 'Focus Puller', 5000.00, 2, '2099-10-10', '2099-10-11', 'Confirmed', 'Due', $3)`, [id, member, U.Owner])
+    })
+    const read = `select day_rate, tds_rate_percent, tds_amount, net_payout, payout_notes from crew_bookings_v where id = '${id}'`
+    await as('Coordinator', async () => {
+      const row = (await q(read)).rows[0]
+      assert(row.day_rate !== null, 'Coordinator reads the day rate')
+      for (const column of ['tds_rate_percent', 'tds_amount', 'net_payout', 'payout_notes']) {
+        assertEq(row[column], null, `Coordinator reads no ${column}`)
+      }
+    })
+    for (const role of ['Warehouse', 'Technician', 'Driver']) {
+      await as(role, async () => assertEq((await q(read)).rows[0]?.day_rate ?? null, null, `${role} reads no day rate`))
+    }
+    })
+  },
+})
+
+
+
+// STEP L189: taking back an approved damage or late-fee charge is a decision (AUD-005, 0359)
+STEPS.push({
+  id: 'L189',
+  title: 'an approved damage or late-fee charge goes back to pending only through someone who may approve it (AUD-005, 0359)',
+  expect: 'green',
+  run: async () => {
+    await undone(async () => {
+      const [entry, small, large, fee] = Array.from({ length: 4 }, () => crypto.randomUUID())
+      const routeToOwner = (on) => asOwnerOfTheDatabase(() => q(`update settings set value = $1::jsonb where key = 'managerApprovalsToOwner' and scope = 'org'`, [String(on)]))
+      await asOwnerOfTheDatabase(async () => {
+        await q(`insert into cleaning_queue_entries (id, client_uuid, booking_id, unit_id, state, cleaned_by, completed_at, created_by)
+          values ($1, gen_random_uuid(), $2, $3, 'Ready', $4, now(), $4)`, [entry, bookingIds.a, UNITS[0], U.Warehouse])
+        for (const [id, cost] of [[small, 8000], [large, 30000]]) {
+          await q(`insert into damage_findings (id, client_uuid, source, cleaning_queue_entry_id, unit_id, damage_type, description, severity, estimated_cost, created_by)
+            values ($1, gen_random_uuid(), 'Cleaning', $2, $3, 'Physical', 'Cracked collar', 'Moderate', $4, $5)`, [id, entry, UNITS[0], cost, U.Warehouse])
+        }
+        await q(`insert into late_fee_findings (id, client_uuid, booking_id, scheduled_return_at, actual_return_at, overage_minutes, band, day_rate_amount, fee_amount, full_days_charged, created_by)
+          values ($1, gen_random_uuid(), $2, now(), now() + interval '1 hour', 60, 'Half Day', 2000, 1000, 0, $3)`, [fee, bookingIds.a, U.Accounts])
+      })
+      await routeToOwner(false)
+      const approve = (table) => `update ${table} set approval_state = 'Approved', approved_by = $2, approved_at = now() where id = $1`
+      const takeBack = (table) => `update ${table} set approval_state = 'Pending Approval', approved_by = null, approved_at = null where id = $1`
+      for (const [table, id] of [['damage_findings', small], ['damage_findings', large], ['late_fee_findings', fee]]) {
+        await as('Owner', () => q(approve(table), [id, U.Owner]))
+        for (const role of ['Admin', 'Coordinator', 'Accounts', 'Warehouse', 'Technician', 'Driver']) {
+          await deniedIn(role, `${role} takes back an approved charge in ${table}`, takeBack(table), [id], /gate\.approval\.undo_rank/)
+        }
+      }
+      await deniedIn('Manager', 'Manager takes back an approved Rs 30,000 damage charge', takeBack('damage_findings'), [large], /gate\.approval\.undo_rank/)
+      const state = (table, id) => asOwnerOfTheDatabase(() => one(`select approval_state::text from ${table} where id = $1`, [id]))
+      for (const [table, id] of [['damage_findings', small], ['late_fee_findings', fee]]) {
+        await as('Manager', () => q(takeBack(table), [id]))
+        assertEq(await state(table, id), 'Pending Approval', `a Manager who may approve it takes it back in ${table}`)
+      }
+      // With approvals routed to the Owner, a Manager takes nothing back either.
+      await as('Owner', () => q(approve('damage_findings'), [small, U.Owner]))
+      await routeToOwner(true)
+      await deniedIn('Manager', 'Manager takes back a small charge while approvals go to the Owner', takeBack('damage_findings'), [small], /gate\.approval\.undo_rank/)
+      await as('Owner', () => q(takeBack('damage_findings'), [large]))
+      assertEq(await state('damage_findings', large), 'Pending Approval', 'the Owner takes back any approval')
+    })
   },
 })
 

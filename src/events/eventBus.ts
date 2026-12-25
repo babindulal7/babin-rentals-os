@@ -172,6 +172,7 @@ export const EVENT_TYPES = {
   
   PAYMENT_RECORDED: 'payment.recorded',
   PAYMENT_REFUNDED: 'payment.refunded',
+  DEPOSIT_RECORDED: 'deposit.recorded',
   DEPOSIT_SETTLED: 'deposit.settled',
   INVOICE_CREATED: 'invoice.created',
   INVOICE_VOIDED: 'invoice.voided',

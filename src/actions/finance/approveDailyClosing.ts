@@ -59,6 +59,10 @@ export type ApproveDailyClosingInput = {
   collectedOther: Paisa
   receivables: Paisa
   depositsHeld: Paisa
+  /** Cash deposits taken and refunded, and cash payments given back, that day (0365). Never part of `collected`. */
+  depositCashIn: Paisa
+  depositCashOut: Paisa
+  refundCashOut: Paisa
   /** **Law 8** — minted where the button was pressed, reused across retries. */
   clientUuid?: string | undefined
 }
@@ -67,6 +71,38 @@ export type ApproveDailyClosingResult = {
   closingId: string
   businessDate: string
   approvedAt: string
+}
+
+/**
+ * The closing an earlier try of this same press already stored, if any (Law 8). A read only.
+ * Returns it when it holds exactly these figures; refuses when it does not, because reporting
+ * success then would show figures as signed that were never stored.
+ */
+async function earlierAttempt(clientUuid: string, submitted: Record<string, string | number | null>) {
+  const { data, error } = await supabase
+    .from('daily_closings_v')
+    .select('*')
+    .eq('client_uuid', clientUuid)
+    .maybeSingle()
+
+  if (error) {
+    throw new Error(`Could not check for an earlier attempt, so nothing was signed: ${error.message}`)
+  }
+  if (!data) return null
+
+  const stored = data as unknown as Record<string, unknown>
+  const same =
+    stored['voided_at'] == null &&
+    Object.entries(submitted).every(([column, value]) =>
+      typeof value === 'number' ? Number(stored[column]) === value : (stored[column] ?? null) === value,
+    )
+  if (!same) {
+    throw new Error(
+      'This day was already saved by your earlier attempt, with different figures or since voided. ' +
+        'Nothing new was signed. Reload and check the saved closing.',
+    )
+  }
+  return stored as { id: string; approved_at?: string }
 }
 
 export const approveDailyClosingConfig: ActionConfig<ApproveDailyClosingInput, ApproveDailyClosingResult> = {
@@ -85,8 +121,12 @@ export const approveDailyClosingConfig: ActionConfig<ApproveDailyClosingInput, A
         'This closing carries no idempotency key, so a retry could not be told from a second press. Nothing was sent.',
       )
     }
-    if (input.countedCash < 0 || input.expectedCash < 0) {
+    if (input.countedCash < 0) {
       throw new Error('A cash count may be zero, never negative. Nothing was sent.')
+    }
+    // RULING 2026-12-23 (R-1223.5, O-108). Below zero is possible: a refund paid from cash of an earlier day.
+    if (input.expectedCash !== input.collectedCash + input.depositCashIn - input.depositCashOut - input.refundCashOut) {
+      throw new Error('The expected cash does not match the figures it is made of, so the closing would contradict itself. Nothing was sent.')
     }
     /* Re-checked here only so the operator gets a sentence instead of a
        constraint name; 0078's CHECK is the actual guarantee. */
@@ -137,27 +177,37 @@ export const approveDailyClosingConfig: ActionConfig<ApproveDailyClosingInput, A
       )
     }
 
+    const figures = {
+      branch_id: branchId,
+      business_date: input.businessDate,
+      counted_cash: input.countedCash,
+      expected_cash: input.expectedCash,
+      variance: input.variance,
+      variance_reason: input.varianceReason?.trim() || null,
+      pickups_count: input.pickupsCount,
+      returns_count: input.returnsCount,
+      new_count: input.newCount,
+      collected_cash: input.collectedCash,
+      collected_bank: input.collectedBank,
+      collected_card: input.collectedCard,
+      collected_other: input.collectedOther,
+      receivables: input.receivables,
+      deposits_held: input.depositsHeld,
+      deposit_cash_in: input.depositCashIn,
+      deposit_cash_out: input.depositCashOut,
+      refund_cash_out: input.refundCashOut,
+    }
+
+    const earlier = await earlierAttempt(clientUuid, figures)
+    if (earlier) return signed(earlier.id, earlier.approved_at, input.businessDate, ctx.userId)
+
     let inserted
     try {
       inserted = await idempotentInsert(
         'daily_closings',
         {
           client_uuid: clientUuid,
-          branch_id: branchId,
-          business_date: input.businessDate,
-          counted_cash: input.countedCash,
-          expected_cash: input.expectedCash,
-          variance: input.variance,
-          variance_reason: input.varianceReason?.trim() || null,
-          pickups_count: input.pickupsCount,
-          returns_count: input.returnsCount,
-          new_count: input.newCount,
-          collected_cash: input.collectedCash,
-          collected_bank: input.collectedBank,
-          collected_card: input.collectedCard,
-          collected_other: input.collectedOther,
-          receivables: input.receivables,
-          deposits_held: input.depositsHeld,
+          ...figures,
           approved_by: ctx.userId,
         },
         /* Name the columns. 0078 revoked table-level SELECT and granted back
@@ -165,7 +215,9 @@ export const approveDailyClosingConfig: ActionConfig<ApproveDailyClosingInput, A
            on counted_cash and the write would LOOK like a failure while the row
            committed — the exact two-permissions trap InsertOptions documents
            against audit_events. Both columns below are inside the grant. */
-        { returningColumns: 'id, approved_at' },
+        /* 22 Dec 2026: never queued. A signature the operator was told had failed
+           must not land later from the offline queue. */
+        { returningColumns: 'id, approved_at', queueOnFailure: false },
       )
     } catch (err) {
       throw new Error(translate(err, input.businessDate))
@@ -175,9 +227,7 @@ export const approveDailyClosingConfig: ActionConfig<ApproveDailyClosingInput, A
       throw new Error(translate(inserted.error, input.businessDate))
     }
 
-    /* `idempotentInsert` echoes the payload back on its offline branch, so only
-       a row carrying a server-minted `id` proves Postgres kept it. The offline
-       branch is already refused above; this catches a mid-flight failure. */
+    /* Only a row carrying a server-minted `id` proves Postgres kept it. */
     const persisted = inserted.data as unknown as { id?: string; approved_at?: string } | null
     if (!persisted || typeof persisted.id !== 'string') {
       throw new Error(
@@ -185,20 +235,15 @@ export const approveDailyClosingConfig: ActionConfig<ApproveDailyClosingInput, A
       )
     }
 
-    return {
-      result: {
-        closingId: persisted.id,
-        businessDate: input.businessDate,
-        approvedAt: persisted.approved_at ?? new Date().toISOString(),
-      },
-      events: [
-        {
-          type: EVENT_TYPES.DAILY_CLOSING_APPROVED,
-          payload: { closingId: persisted.id, businessDate: input.businessDate, userId: ctx.userId },
-        },
-      ],
-    }
+    return signed(persisted.id, persisted.approved_at, input.businessDate, ctx.userId)
   },
+}
+
+function signed(closingId: string, approvedAt: string | undefined, businessDate: string, userId: string) {
+  return {
+    result: { closingId, businessDate, approvedAt: approvedAt ?? new Date().toISOString() },
+    events: [{ type: EVENT_TYPES.DAILY_CLOSING_APPROVED, payload: { closingId, businessDate, userId } }],
+  }
 }
 
 /**
@@ -211,6 +256,9 @@ export const approveDailyClosingConfig: ActionConfig<ApproveDailyClosingInput, A
 function translate(err: unknown, businessDate: string): string {
   const message = err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err)
 
+  if (message.includes('could not be confirmed')) {
+    return 'The closing could not be confirmed. Nothing is waiting to be sent later. Check whether the day is already closed before signing again.'
+  }
   if (message.includes('daily_closings_one_live_per_branch_day') || message.includes('duplicate key')) {
     if (message.includes('client_uuid')) {
       return 'This closing was already recorded — the same press reached the database twice. Nothing was written a second time.'

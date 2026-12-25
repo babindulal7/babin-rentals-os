@@ -1,0 +1,18 @@
+# AGENT-06 — Final Acceptance Matrix (`A6-18` through `A6-25`)
+
+- **Date:** December 25, 2026
+- **Branch:** `rc24/backup-integration-fix` (PR `#722`)
+- **Verified Candidate SHA:** `749ff694a7f07ae1ea85c37be5a98a7b6a1099a9`
+
+---
+
+| ID | Original Finding | Implemented Remediation | Independent Verification | Evidence Location | Status |
+|---|---|---|---|---|---|
+| **A6-18** | Recovery key coupled to Windows DPAPI (`CurrentUser`), unrecoverable off-machine | Portable `AES-256-GCM + scrypt` (`BABIN-AEAD-V1`) + `BABINAEAD1` decrypt in `scripts/backup-crypto.mjs`; Owner confirmed off-Windows key escrow | `npm run test:backup` (29/29 PASS), real `BABINAEAD1` decryption without DPAPI, Storage `7/7` restore (`1,448,204` B), Owner escrow recorded (`749ff694a`); physical Mac restore **BLOCKED** on Mac access | `AGENT-06-BACKUP-COMPATIBILITY.md`, `AGENT-04-RECOVERY-KEY-SAFETY.md` | **PASS** *(Mac physical drill BLOCKED)* |
+| **A6-19** | Plaintext dumps written to exFAT `D:` without ACLs and left on disk | NTFS-only staging (`C:\Users\use\AppData\Local\BabinBackupStaging`) with `icacls /inheritance:r` (user + `SYSTEM` only); plaintext deleted immediately after encryption | `backup-hardening.test.mjs` (`icacls` check), `db-backup-auto.ps1 -DryRun`, `A4-F03` storage staging cleanup | `scripts/db-backup-auto.ps1`, `AGENT-06-INDEPENDENT-SECURITY-REVIEW.md` | **PASS** |
+| **A6-20** | Non-atomic `Test-Path` + `Set-Content` lockfile (TOCTOU race) | OS-level `FileMode.CreateNew` (`O_CREAT \| O_EXCL`) + dead-PID stale-lock recovery (>2h) | `backup-hardening.test.mjs` & `failure-injection.test.mjs` | `scripts/db-backup-auto.ps1`, `scripts/backup-crypto.mjs` | **PASS** |
+| **A6-21** | Retention cleanup deleted directories blindly without verification | `isVerifiedBackupSet()` requires `COMPLETED` manifest + `SHA256SUMS.txt` match; `$EnableRetentionDeletion = $false` (deletion disabled) | `backup-hardening.test.mjs` & `failure-injection.test.mjs` | `scripts/backup-crypto.mjs`, `scripts/db-backup-auto.ps1` | **PASS** |
+| **A6-22** | Database URI/password exposed in `pg_dump`/`pg_dumpall` CLI args | `Set-PgEnvFromUri` passes credentials via child-process `PG*` env only (`--no-password`, `Clear-PgEnv` in `finally`) | `backup-hardening.test.mjs` + `db-backup-auto.ps1` inspection | `scripts/db-backup-auto.ps1`, `AGENT-06-INDEPENDENT-SECURITY-REVIEW.md` | **PASS** |
+| **A6-23** | Uploaded artifacts not verified by download-back checksum comparison | `verifyRemoteArtifacts()` + `gdrive readonly download` SHA-256 verification | `backup-hardening.test.mjs`, `failure-injection.test.mjs`, Storage `9/9` Google Drive verification, DB `2026-12-25T03-00-06Z` Google Drive verification | `scripts/backup-crypto.mjs`, `AGENT-04-STORAGE-RECOVERY.md` | **PASS** |
+| **A6-24** | `--no-owner --no-privileges` stripped ownership, grants, and RPC permissions | Removed `--no-owner --no-privileges` from `pg_dump.exe`; added `verifySecurityAndPermissions()` in `restore-sandbox-drill.mjs` | `synthetic-recovery-drill.mjs` (100% parity on owners, 92 table grants, 4 RLS policies, 4 RPC grants) + `babin_cert_drill_20261225` | `scripts/restore-sandbox-drill.mjs`, `scripts/synthetic-recovery-drill.mjs` | **PASS** |
+| **A6-25** | No failure alerting + unverified scheduled runs & outdated evidence | Local alert JSON (`failure_regular_*.json`), Event Log fallback, `check-backup-freshness.ps1`, RC24 `749ff694a` 18/18 gates & 34 UI failures resolved | `749ff694a` 18/18 gates PASS; **HOWEVER**, live 12:00 PM scheduled task failed (`LastTaskResult = 1`, `gdrive` auth missing) and `BABIN_BACKUP_ALERT_WEBHOOK` is unset | `AGENT-06-SCHEDULED-EXECUTION-EVIDENCE.md`, `AGENT-06-FAILURE-INJECTION-RESULTS.md` | **FAIL (Live Schedule) / BLOCKED (External Alert)** |

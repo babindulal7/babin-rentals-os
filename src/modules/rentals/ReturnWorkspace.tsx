@@ -37,7 +37,7 @@ import { fetchReturnQuantityFacts } from '../../lib/queries/returnQuantityFacts'
 /* Law 1 — the engine owns the rule, this screen only renders it. `0003:399`'s
    "unresolved Not Returned" is answered in `floorVerb.ts`; re-listing the three
    decisions here would be a second copy to drift (RT-03). */
-import { notReturnedDecisionEndsLine, type FloorLineInput, type SignatureInput } from '../../actions/rentals/floorVerb'
+import { notReturnedDecisionEndsLine, type DamageFindingInput, type FloorLineInput, type SignatureInput } from '../../actions/rentals/floorVerb'
 import type { CompleteReturnInput } from '../../actions/rentals/returnRental'
 import type { ItemCondition, NotReturnedDecision } from '../../types/database'
 import { CompactButton } from '../../components/ui/TouchTarget'
@@ -254,6 +254,10 @@ interface Mark {
   /** This session's quantity, kept as typed so invalid/empty drafts remain visible. */
   receivedQty?: string
   damageDescription?: string
+  /** Quantity rows only: how many of the received units are damaged, as typed (blank = all received). */
+  damagedQty?: string
+  /** Quantity rows only: the saved damage photos, linked to the finding when Return is committed (0345). */
+  damageEvidenceFileIds?: string[]
   /** Replaced by the verified saved-file count before validation and dispatch. */
   damagePhotos?: number
   reason?: string
@@ -334,6 +338,22 @@ function receivedThisSession(row: ReturnRow, mark: Mark | undefined): number | n
   if (row.remainingQty === null || !/^\d+$/.test(mark.receivedQty ?? '')) return null
   const quantity = Number(mark.receivedQty)
   return Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= row.remainingQty ? quantity : null
+}
+
+/**
+ * Quantity rows only — how many of this pass's received units are damaged.
+ * Blank means all of them; anything else must be a whole number from 1 to the
+ * received quantity, because damaged units count as returned (R-1222.13).
+ */
+function damagedThisSession(row: ReturnRow, mark: Mark | undefined): number | null {
+  if (row.assetId !== null || mark?.state !== 'Returned' || mark.condition !== 'Damaged') return null
+  const received = receivedThisSession(row, mark)
+  if (received === null || received < 1) return null
+  const typed = (mark.damagedQty ?? '').trim()
+  if (typed === '') return received
+  if (!/^\d+$/.test(typed)) return null
+  const quantity = Number(typed)
+  return Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= received ? quantity : null
 }
 
 /** The most severe of the given conditions, or null when none was recorded. */
@@ -417,9 +437,8 @@ function buildReturnLines(
     const scanned = returned.filter((r) => r.assetId !== null)
 
     /* One finding per damaged or lost UNIT — `return_lines` carries the line's
-       worst condition, which cannot say which unit it was. Only serialised rows
-       qualify: a quantity row resolves no `product_units.id`. */
-    const damage = returned
+       worst condition, which cannot say which unit it was. */
+    const damage: DamageFindingInput[] = returned
       .filter((r) => {
         const c = marks[r.key]?.condition
         return r.assetId !== null && (c === 'Damaged' || c === 'Lost')
@@ -429,6 +448,20 @@ function buildReturnLines(
         condition: marks[r.key]?.condition as 'Damaged' | 'Lost',
         description: (marks[r.key]?.damageDescription ?? '').trim(),
       }))
+    /* RULING 2026-12-22 (R-1222.16): a damaged QUANTITY row raises one finding with
+       the product and how many (0345); the verb validates it and the database
+       bounds it. Lost quantity stays a Not Returned matter, as before. */
+    for (const r of returned) {
+      const m = marks[r.key]
+      if (r.assetId !== null || m?.condition !== 'Damaged') continue
+      damage.push({
+        productId: line.productId ?? '',
+        qty: damagedThisSession(r, m) ?? 0,
+        condition: 'Damaged',
+        description: (m.damageDescription ?? '').trim(),
+        evidenceFileIds: m.damageEvidenceFileIds ?? [],
+      })
+    }
 
     payload.push({
       bookingLineId: line.id,
@@ -465,7 +498,10 @@ function buildReturnLines(
     if (m.condition !== 'Damaged' && m.condition !== 'Lost') continue
     const photos = `${m.damagePhotos ?? 0} saved photo(s) linked to this returned unit.`
     extraNotes.push(
-      r.assetId === null
+      r.assetId === null && m.condition === 'Damaged'
+        ? `${r.name}: ${String(damagedThisSession(r, m) ?? 0)} returned Damaged — a damage finding was raised for the ` +
+            `quantity, pending approval. ${m.damageEvidenceFileIds?.length ?? 0} saved photo(s) linked to it.`
+        : r.assetId === null
         ? `${r.name} returned ${m.condition}: ${(m.damageDescription ?? '').trim()} — this line tracks a quantity, ` +
             `not serialised units, so no damage finding could be raised against a unit and this note is the only ` +
             `record. ${photos}`
@@ -852,7 +888,11 @@ export default function ReturnWorkspace({
   }
   const verifiedMarks = useMemo<Record<string, Mark>>(() => Object.fromEntries(Object.entries(marks).map(([key, mark]) => {
     const row = rows.find(item => item.key === key)
-    return [key, { ...mark, damagePhotos: savedEvidence.evidence?.filesByUnit[row?.assetId ?? ''] ?? 0 }]
+    // A quantity row's photos are the ones saved for it here; they are linked to its finding on commit.
+    const photos = row && row.assetId === null
+      ? (mark.condition === 'Damaged' ? mark.damageEvidenceFileIds?.length ?? 0 : 0)
+      : savedEvidence.evidence?.filesByUnit[row?.assetId ?? ''] ?? 0
+    return [key, { ...mark, damagePhotos: photos }]
   })), [marks, rows, savedEvidence.evidence])
   const actionable = useMemo(() => rows.filter((r) => !r.alreadyReturned), [rows])
   const stateOf = (r: ReturnRow): RowState => (r.alreadyReturned ? 'Returned' : (marks[r.key]?.state ?? 'Outstanding'))
@@ -928,7 +968,8 @@ export default function ReturnWorkspace({
     return c === 'Damaged' || c === 'Lost'
   })
   const damageIncomplete = damagedRows.filter(
-    (r) => (marks[r.key]?.damageDescription ?? '').trim() === '' || (verifiedMarks[r.key]?.damagePhotos ?? 0) === 0,
+    (r) => (marks[r.key]?.damageDescription ?? '').trim() === '' || (verifiedMarks[r.key]?.damagePhotos ?? 0) === 0
+      || (r.assetId === null && marks[r.key]?.condition === 'Damaged' && damagedThisSession(r, marks[r.key]) === null),
   )
   const shortReasons = missingRows.filter((r) => (marks[r.key]?.reason ?? '').trim().length < MIN_REASON)
   const noDecision = missingRows.filter((r) => marks[r.key]?.decision === undefined)
@@ -1070,6 +1111,24 @@ export default function ReturnWorkspace({
       if (!cur) return p
       return { ...p, [key]: { ...cur, ...patch } }
     })
+
+  /* A damaged quantity row: how many, and the photos saved for its finding (0345). */
+  const quantityDamageProps = (r: ReturnRow, mark: Mark): QuantityDamageProps | undefined =>
+    r.assetId !== null || mark.condition !== 'Damaged'
+      ? undefined
+      : {
+          received: receivedThisSession(r, mark),
+          damagedQty: mark.damagedQty ?? '',
+          valid: damagedThisSession(r, mark) !== null,
+          photos: mark.damageEvidenceFileIds?.length ?? 0,
+          onDamagedQty: (value) => patchMark(r.key, { damagedQty: value }),
+          onPhotoSaved: (fileId) => setMarks((p) => {
+            const cur = p[r.key]
+            if (!cur) return p
+            const ids = cur.damageEvidenceFileIds ?? []
+            return ids.includes(fileId) ? p : { ...p, [r.key]: { ...cur, damageEvidenceFileIds: [...ids, fileId] } }
+          }),
+        }
 
   const [ambientBarcode, setAmbientBarcode] = useState('')
   const barcodeInputRef = useRef<HTMLInputElement>(null)
@@ -2074,6 +2133,7 @@ export default function ReturnWorkspace({
                                 bookingId={floor?.id ?? null}
                                 itemId={r.assetId}
                                 evidenceStatus={savedEvidence}
+                                quantity={quantityDamageProps(r, mark)}
                               />
                             )}
                             {mark?.state === 'Returned' && mark.returnedAtIso && (
@@ -2239,6 +2299,7 @@ export default function ReturnWorkspace({
                                         bookingId={floor?.id ?? null}
                                         itemId={r.assetId}
                                         evidenceStatus={savedEvidence}
+                                        quantity={quantityDamageProps(r, mark)}
                                       />
                                     </td>
                                   </tr>
@@ -2782,11 +2843,24 @@ function ConditionPicker({
   )
 }
 
+interface QuantityDamageProps {
+  /** This pass's received quantity, or null while it is not a valid number. */
+  received: number | null
+  damagedQty: string
+  valid: boolean
+  photos: number
+  onDamagedQty: (value: string) => void
+  onPhotoSaved: (evidenceFileId: string) => void
+}
+
 /**
  * A damaged/lost physical unit needs its OWN persisted evidence reference.
  * Damage-stage evidence is intentionally session-free: the photo is captured
  * before Return is committed and must not mint a second Return session.
- * Quantity-only rows have no product_units.id and cannot claim per-unit proof.
+ *
+ * A damaged QUANTITY row has no unit to link a photo to, so its photos are kept
+ * on the mark and linked to its quantity finding when Return is committed
+ * (R-1222.16, 0345). Lost quantity still has no finding and stays blocked here.
  */
 function DamagePanel({
   mark,
@@ -2795,6 +2869,7 @@ function DamagePanel({
   bookingId,
   itemId,
   evidenceStatus,
+  quantity,
 }: {
   mark: Mark
   name: string
@@ -2802,6 +2877,7 @@ function DamagePanel({
   bookingId: string | null
   itemId: string | null
   evidenceStatus: ReturnType<typeof useOperationEvidence>
+  quantity?: QuantityDamageProps | undefined
 }) {
   const photos = mark.damagePhotos ?? 0
   return (
@@ -2814,6 +2890,28 @@ function DamagePanel({
         data-operation-target={!(mark.damageDescription ?? '').trim() ? 'return-damage' : undefined}
         style={{ width: '100%', minHeight: 46, padding: 7, borderRadius: 'var(--r-input)', border: `1px solid ${(mark.damageDescription ?? '').trim() === '' ? 'var(--danger)' : 'var(--input-border)'}`, background: 'var(--input-bg)', color: 'var(--text)', fontSize: 'var(--t-meta)', fontFamily: 'inherit', resize: 'vertical' }}
       />
+      {quantity && (
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 'var(--t-meta)' }}>
+          Damaged quantity
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={quantity.received ?? undefined}
+            step={1}
+            value={quantity.damagedQty}
+            placeholder={quantity.received === null ? '' : String(quantity.received)}
+            onChange={(event) => quantity.onDamagedQty(event.target.value)}
+            aria-label={`Damaged quantity for ${name}`}
+            aria-invalid={!quantity.valid}
+            data-operation-target={!quantity.valid ? 'return-damage' : undefined}
+            style={{ minHeight: 44, width: 120, padding: '0 8px', borderRadius: 'var(--r-input)', border: `1px solid ${quantity.valid ? 'var(--input-border)' : 'var(--danger)'}`, background: 'var(--input-bg)', color: 'var(--text)', fontFamily: 'inherit' }}
+          />
+          {quantity.valid
+            ? <span style={{ color: 'var(--muted)' }}>Damaged units count as returned. They stay out of stock until repaired or written off.</span>
+            : <span role="status" style={{ color: 'var(--danger-text)' }}>Enter a whole number from 1 to {quantity.received ?? 'the received quantity'}.</span>}
+        </label>
+      )}
       <div data-operation-target={!photos ? 'return-damage' : undefined}>
         {itemId ? (
           <OperationEvidenceStatus
@@ -2823,6 +2921,16 @@ function DamagePanel({
             itemLabel={name}
             stage="Damage"
             category="Damage"
+          />
+        ) : quantity ? (
+          <OperationEvidenceStatus
+            status={evidenceStatus}
+            bookingId={bookingId}
+            itemLabel={name}
+            stage="Damage"
+            category="Damage"
+            savedText={`${quantity.photos} damage photo(s) saved for ${name}.`}
+            onPhotoUploaded={(saved) => { if (saved) quantity.onPhotoSaved(saved.id) }}
           />
         ) : (
           <p role="alert" style={{ fontSize: 'var(--t-meta)', color: 'var(--danger-text)' }}>

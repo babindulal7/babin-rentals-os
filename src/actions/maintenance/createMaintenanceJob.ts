@@ -89,13 +89,11 @@ export const createMaintenanceJobConfig: ActionConfig<CreateMaintenanceJobInput,
     // Generate record_no if not provided
     let recordNo = input.recordNo?.trim();
     if (!recordNo) {
-      const today = getBusinessToday();
-      const year = today.getFullYear();
-      const { count } = await supabase
-        .from('maintenance_records')
-        .select('*', { count: 'exact', head: true });
-      const nextSeq = (count ?? 0) + 1;
-      recordNo = `MNT-${year}-${String(nextSeq).padStart(4, '0')}`;
+      const { data: minted, error: numberError } = await supabase.rpc('next_document_number', { p_sequence_key: 'maintenance' });
+      if (numberError || !minted) {
+        throw new Error(`No repair job number could be taken, so nothing was saved: ${numberError?.message ?? 'no number returned'}`);
+      }
+      recordNo = String(minted);
     }
 
     const clientUuid = input.clientUuid || generateClientUuid();
@@ -125,7 +123,10 @@ export const createMaintenanceJobConfig: ActionConfig<CreateMaintenanceJobInput,
       returningColumns: 'id, record_no, status, product_unit_id',
     });
 
-    const insertedId = (inserted as { id?: string })?.id || clientUuid;
+    const saved = inserted.data as { id?: string; record_no?: string } | null;
+    const insertedId = saved?.id || clientUuid;
+    // A retry finds the job already saved: report the number it was saved with, not the one just taken.
+    recordNo = saved?.record_no ?? recordNo;
 
     const events = [
       {

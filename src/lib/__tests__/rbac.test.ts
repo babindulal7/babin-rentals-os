@@ -19,6 +19,7 @@ import {
   canRecordPayment,
   canReleaseDeposit,
   canReversePayment,
+  canRequestPaymentReversal,
   canOverrideCreditLimit,
   canApproveDailyClosing,
   canManageSettings,
@@ -172,15 +173,18 @@ describe('canRecordPayment', () => {
 })
 
 describe('canReleaseDeposit', () => {
-  it('is Owner-only while approval limits are unconfigured (R-1220.5 / OS-035)', () => {
+  it('is Owner only until an approved figure is set (R-1220.5, RC-19.5)', () => {
     const allowed = ALL_ROLES.filter((r) => canReleaseDeposit(r))
     expect(allowed).toEqual(['Owner'])
   })
 
-  it('refuses Admin, Manager, Accounts, Coordinator, and money-blind roles', () => {
+  it('refuses Admin, Manager and Accounts, the roles the release gate used to admit', () => {
     expect(canReleaseDeposit('Admin')).toBe(false)
     expect(canReleaseDeposit('Manager')).toBe(false)
     expect(canReleaseDeposit('Accounts')).toBe(false)
+  })
+
+  it('refuses money-blind roles and Coordinator', () => {
     expect(canReleaseDeposit('Warehouse')).toBe(false)
     expect(canReleaseDeposit('Technician')).toBe(false)
     expect(canReleaseDeposit('Driver')).toBe(false)
@@ -194,13 +198,24 @@ describe('canReleaseDeposit', () => {
 })
 
 describe('canReversePayment', () => {
-  it('is Owner-only while approval limits are unconfigured (R-1220.5 / OS-035)', () => {
+  it('is Owner only, matching payment_reversals_insert RLS (0362 / RC-21)', () => {
     const allowed = ALL_ROLES.filter((r) => canReversePayment(r))
     expect(allowed).toEqual(['Owner'])
   })
 
   it('is blocked offline', () => {
     for (const role of ALL_ROLES) expect(canReversePayment(role, false)).toBe(false)
+  })
+})
+
+describe('canRequestPaymentReversal', () => {
+  it('allows Owner, Admin, and Manager to request reversals (0362 / RC-21)', () => {
+    const allowed = ALL_ROLES.filter((r) => canRequestPaymentReversal(r))
+    expect(allowed).toEqual(['Owner', 'Admin', 'Manager'])
+  })
+
+  it('is blocked offline', () => {
+    for (const role of ALL_ROLES) expect(canRequestPaymentReversal(role, false)).toBe(false)
   })
 })
 

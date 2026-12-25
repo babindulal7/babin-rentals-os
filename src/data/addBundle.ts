@@ -72,7 +72,19 @@ const CATEGORY_ICON: Record<InventoryCategory, IconName> = {
   Other: 'queues',
 }
 
-export const iconForCategory = (c: InventoryCategory): IconName => CATEGORY_ICON[c]
+/**
+ * Total over every string, not just the sixteen above. The live catalogue hands
+ * this a category NAME read from `inventory_categories` (cast, not checked, in
+ * `AddBundle.tsx`), and the enum has a seventeenth member, `Consumable`
+ * (`0001_enums.sql:499`, seeded by `0123`), plus whatever a Booqable import
+ * names. An unknown name used to return `undefined`, so `<Icon>` drew nothing
+ * and sent an "Icon not in REGISTRY" error to monitoring on every render of the
+ * picker. It now falls back to `Other`'s glyph, the same way `data/bundles.ts`
+ * (`?? 'queues'`) and `Inventory.tsx` (`?? 'box'`) already do. The label beside
+ * the icon is unchanged (Law 11), so nothing about the category is hidden.
+ */
+export const iconForCategory = (c: string): IconName =>
+  (CATEGORY_ICON as Readonly<Record<string, IconName | undefined>>)[c] ?? CATEGORY_ICON.Other
 
 /* ── the inventory tree ────────────────────────────────────────────────── */
 

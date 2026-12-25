@@ -39,8 +39,11 @@ describe('REFUND_PAYMENT action', () => {
 
   it('requires one payment, a positive amount, and a durable reason', () => {
     expect(() => refundPaymentConfig.validate({} as RefundPaymentInput)).toThrow(/Payment identifier is required/)
-    expect(() => refundPaymentConfig.validate({ paymentId: 'p', amount: 0, reason: 'A valid reason' })).toThrow(/positive number/)
-    expect(() => refundPaymentConfig.validate({ paymentId: 'p', amount: 1, reason: 'Short' })).toThrow(/at least 10 characters/)
+    expect(() => refundPaymentConfig.validate({ paymentId: 'p', amount: 0, reason: 'A valid reason', clientUuid: 'k' })).toThrow(/positive number/)
+    expect(() => refundPaymentConfig.validate({ paymentId: 'p', amount: 1, reason: 'Short', clientUuid: 'k' })).toThrow(/at least 10 characters/)
+    // Law 8: without a caller key every retry minted a new one and wrote a second reversal row.
+    expect(() => refundPaymentConfig.validate({ paymentId: 'p', amount: 1, reason: 'A valid reason' } as RefundPaymentInput)).toThrow(/retry key is required/)
+    expect(() => refundPaymentConfig.validate({ paymentId: 'p', amount: 1, reason: 'A valid reason', clientUuid: 'k' })).not.toThrow()
   })
 
   it('writes a correction against the selected payment only and emits one event', async () => {
@@ -50,7 +53,7 @@ describe('REFUND_PAYMENT action', () => {
       reason: 'Partial return of lens on day 2',
       clientUuid: 'action-uuid-refund-1',
     }
-    const res = await refundPaymentConfig.execute(input, { userId: 'user-manager-1', role: 'Manager' })
+    const res = await refundPaymentConfig.execute(input, { userId: 'user-owner-1', role: 'Owner' })
 
     expect(res.result).toMatchObject({
       success: true,
@@ -65,8 +68,8 @@ describe('REFUND_PAYMENT action', () => {
         original_payment_id: input.paymentId,
         amount: 2500,
         reason: input.reason,
-        reversed_by: 'user-manager-1',
-        approved_by: 'user-manager-1',
+        reversed_by: 'user-owner-1',
+        approved_by: 'user-owner-1',
         client_uuid: input.clientUuid,
       },
       options: { queueOnFailure: false },

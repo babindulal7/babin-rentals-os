@@ -277,3 +277,42 @@ describe('the floor verb keeps its 56px height (UI_UX_RULES touch-target floor)'
     }
   })
 })
+
+/*
+ * RC-17 (F-RC17-19, F-RC17-17b). jsdom has no layout or cascade, so these pin the source: the rule must
+ * exist, and a phone rule must sit inside the 767px block and after the desktop reset it overrides
+ * (equal specificity, so the later declaration wins).
+ */
+describe('RC-17 Pickups header at desktop width and the date control at 767px and below', () => {
+  /** True when `index` sits inside the last `@media (max-width: 767px)` block that opens before it. */
+  function insidePhoneMedia(css: string, index: number): boolean {
+    const open = css.lastIndexOf('@media (max-width: 767px)', index)
+    if (open === -1) return false
+    let depth = 0
+    for (let i = open; i < index; i++) {
+      if (css[i] === '{') depth++
+      else if (css[i] === '}') {
+        depth--
+        if (depth === 0) return false
+      }
+    }
+    return depth > 0
+  }
+
+  it('keeps the "View in Rentals" and date group from shrinking into the heading (F-RC17-19a)', () => {
+    expect(dashboardCss).toMatch(/\.rental-dashboard \.movement-panel__rentals-action\s*\{[^}]*flex-shrink:\s*0/)
+  })
+
+  it('lets the Pickups heading wrap and drop its minimum width (F-RC17-19c)', () => {
+    expect(dashboardCss).toMatch(/\.rental-dashboard \.rental-dashboard__panels \.movement-panel__heading h2\s*\{[^}]*flex-wrap:\s*wrap[^}]*min-width:\s*0/)
+  })
+
+  it('gives the date button a 44px minimum width at 767px and below, after the desktop reset (F-RC17-17b)', () => {
+    const phone = /\.rental-dashboard \.dashboard-master-date-control__date-btn\s*\{[^}]*min-width:\s*var\(--tap,\s*44px\)/.exec(dashboardCss)
+    const reset = /\.rental-dashboard \.dashboard-master-date-control__date-btn\s*\{[^}]*min-width:\s*0\b/.exec(dashboardCss)
+    expect(phone, 'a rule that sets the date button to min-width var(--tap, 44px)').not.toBeNull()
+    expect(reset, 'the desktop rule that zeroes the date button minimum width').not.toBeNull()
+    expect(phone!.index, 'the phone rule must come after the desktop reset, or the reset wins').toBeGreaterThan(reset!.index)
+    expect(insidePhoneMedia(dashboardCss, phone!.index), 'the phone rule must sit inside the 767px block').toBe(true)
+  })
+})

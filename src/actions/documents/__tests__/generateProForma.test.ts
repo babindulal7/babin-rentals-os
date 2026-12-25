@@ -25,15 +25,15 @@ const mockState = vi.hoisted(() => ({
       id: 'invoice-draft-uuid',
       booking_id: 'booking-uuid-1',
       status: 'Draft',
-      subtotal: 10000000,
+      subtotal: 100000,
       discount_amount: 0,
       discount_percent: 0,
-      taxable_amount: 10000000,
+      taxable_amount: 100000,
       vat_rate: 0.13,
-      vat_amount: 1300000,
-      total_amount: 11300000,
+      vat_amount: 13000,
+      total_amount: 113000,
       paid_amount: 0,
-      outstanding_amount: 11300000,
+      outstanding_amount: 113000,
       notes: 'Sample draft notes',
       project_name: 'Kathmandu Indie Film',
       issue_date: '2026-11-10',
@@ -112,13 +112,13 @@ vi.mock('../../../lib/dataAccess', () => ({
     if (table === 'document_registry') {
       const inserted = { id: `doc-uuid-${mockState.registryRows.length + 1}`, ...row }
       mockState.registryRows.push(inserted)
-      return inserted
+      return { data: inserted, error: null }
     }
     if (table === 'booking_documents') {
       mockState.bookingDocRows.push(row)
-      return row
+      return { data: row, error: null }
     }
-    return row
+    return { data: row, error: null }
   },
 }))
 
@@ -151,6 +151,10 @@ vi.mock('../../../lib/queries/invoiceCompany', () => ({
     panVat: '109876543',
   }),
 }))
+
+const { exportProFormaPdf } = await import('../../../lib/pdf/exportPdf')
+const { calculateAdvanceRequired } = await import('../../../lib/pricingPipeline')
+const { rupees } = await import('../../../lib/money')
 
 describe('generateProForma Action (T3-27, B18, B55, Law 6, Law 7)', () => {
   beforeEach(() => {
@@ -197,6 +201,14 @@ describe('generateProForma Action (T3-27, B18, B55, Law 6, Law 7)', () => {
     const bDoc = mockState.bookingDocRows[0]
     expect(bDoc.doc_type).toBe('Pro Forma')
     expect(bDoc.origin).toBe('Generated')
+    // The booking's document points at the stored register row, not at a retry key.
+    expect(bDoc.document_id).toBe('doc-uuid-1')
+    expect(bDoc.client_uuid).toBe('doc-uuid-1') // stable, so a retry does not fail on a second link
+    // The database keeps rupees, the PDF takes paisa: Rs 1,13,000 prints as Rs 1,13,000.
+    expect(vi.mocked(exportProFormaPdf).mock.calls.at(-1)![0]).toMatchObject({
+      subtotalPaisa: 10000000, taxablePaisa: 10000000, vatPaisa: 1300000, totalPaisa: 11300000, outstandingPaisa: 11300000,
+      advanceDuePaisa: calculateAdvanceRequired(rupees(113000)),
+    })
   })
 
   it('fails loudly when the booking has no draft invoice', async () => {

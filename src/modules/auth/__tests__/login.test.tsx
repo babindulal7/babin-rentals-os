@@ -85,6 +85,18 @@ describe('Login component', () => {
     expect(forgotLink?.textContent).toContain('Forgot password?')
   })
 
+  it('sends someone who is already signed in back to the page they were on (AUD-010)', () => {
+    mockUser = { id: 'usr-1' }
+    act(() => {
+      root.render(
+        <MemoryRouter initialEntries={[{ pathname: '/login', state: { from: '/today' } }]}>
+          <Login />
+        </MemoryRouter>
+      )
+    })
+    expect(navigate).toHaveBeenCalledWith('/today', { replace: true })
+  })
+
   it('contains absolutely zero emojis anywhere in the rendered markup', () => {
     act(() => {
       root.render(

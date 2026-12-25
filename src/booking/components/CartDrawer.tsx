@@ -9,6 +9,7 @@ import type { OnlineBookingAwayStatus } from '@/lib/awayMode'
 import { formatMoney, type Paisa } from '@/lib/money'
 import { rentalDaysBetween } from '@/lib/rentalDays'
 import { trackStoreEvent } from '@/lib/storeAnalytics'
+import { advanceRuleLabel, onlineRequestTotals } from '@/lib/pricingPipeline'
 
 export interface CartLine {
   item: CatalogueItem
@@ -100,11 +101,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     return acc + line.item.daily_rate_paisa * line.quantity * rentalDays
   }, 0)
 
-  // 13% VAT in Nepal
-  const vatPaisa = Math.round(subtotalPaisa * 0.13)
-  const totalPaisa = subtotalPaisa + vatPaisa
-  // 50% advance due standard
-  const advanceDuePaisa = Math.round(totalPaisa * 0.5)
+  // RULING 2026-12-22 (W65 + R-22.3, built): 13% VAT in whole rupees and the tiered advance
+  // (full up to Rs 5,000; Rs 5,000 up to Rs 10,000; 50% above), from the pricing engine.
+  const { vatPaisa, totalPaisa, advanceDuePaisa } = onlineRequestTotals(subtotalPaisa as Paisa)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -235,7 +234,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <strong style={{ fontFamily: 'var(--font-mono)' }}>{formatMoney(confirmedResult.total_paisa + confirmedResult.vat_paisa as Paisa)}</strong>
               </div>
               <div className="cart-summary-row">
-                <span style={{ color: 'var(--text-muted)' }}>Advance Due on Confirmation (50%):</span>
+                <span style={{ color: 'var(--text-muted)' }}>Advance Due on Confirmation ({advanceRuleLabel((confirmedResult.total_paisa + confirmedResult.vat_paisa) as Paisa, confirmedResult.advance_due_paisa as Paisa)}):</span>
                 <strong style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-gold)' }}>{formatMoney(confirmedResult.advance_due_paisa as Paisa)}</strong>
               </div>
             </div>
@@ -624,7 +623,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   </span>
                 </div>
                 <div className="cart-summary-row" style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 8 }}>
-                  <span>Advance Due on Confirmation (50%)</span>
+                  <span>Advance Due on Confirmation ({advanceRuleLabel(totalPaisa, advanceDuePaisa)})</span>
                   <span style={{ fontFamily: 'var(--font-mono)' }}>{formatMoney(advanceDuePaisa as Paisa)}</span>
                 </div>
 

@@ -1,5 +1,7 @@
 # T9-01 Booqable Catalogue & Clients Match Report (Real DB Reconciliation)
 
+> **Correction, 23 Dec 2026 (O-109): do not rely on the "VERIFIED" order and quote results below.** That run added up each Booqable order's own figures and read no OS booking, so it could not show that the two systems agree. The script is fixed; this dated output is kept as history.
+
 **Generated:** 2026-11-23T12:24:42.120Z  
 **Operator:** Babin Rentals OS Automated Migration Engine  
 **Authority:** Card T9-01 (`docs/plans/T9_CUTOVER.md`), PR #313 Review P1 Resolution, R-2026-10-26 (D20, S7), R-2026-10-27 (B4, B45, B49)  

@@ -46,6 +46,7 @@ import { captureError } from '../../lib/monitoring'
  * mirroring `purchase_requests_approval_rank` (0069, RESTRICTIVE): any UPDATE
  * whose resulting row is Approved or Rejected requires `auth_can_approve_purchase()`.
  * (0064 originally admitted finance/admin five; 0069 narrowed it to Owner/Manager).
+ * At Rs 50,000 or more the database admits the Owner only (0334, R-1220.4).
  * Raising, editing, submitting, cancelling, and Ordered/Received legwork stay
  * on the broad policy and are not this action's business.
  *
@@ -137,7 +138,7 @@ export const approvePurchaseRequestConfig: ActionConfig<ApprovePurchaseRequestIn
     const prNo = input.prNo.trim()
     const { data: prRow, error: prError } = await supabase
       .from('purchase_requests')
-      .select('id, pr_no, status')
+      .select('id, pr_no, status, requested_by, created_by')
       .eq('pr_no', prNo)
       .maybeSingle()
     if (prError) {
@@ -150,7 +151,13 @@ export const approvePurchaseRequestConfig: ActionConfig<ApprovePurchaseRequestIn
           `here for a decision to land on.`,
       )
     }
-    const pr = prRow as { id: string; pr_no: string; status: string }
+    const pr = prRow as {
+      id: string
+      pr_no: string
+      status: string
+      requested_by?: string | null
+      created_by?: string | null
+    }
 
     const allowedFrom = ALLOWED_FROM[input.decision]
     if (!allowedFrom.includes(pr.status)) {
@@ -159,6 +166,11 @@ export const approvePurchaseRequestConfig: ActionConfig<ApprovePurchaseRequestIn
           `(purchase_request_status is forward-only, 0001:633). Nothing was changed — reload the list and ` +
           `decide on the request's real state.`,
       )
+    }
+
+    /* P7: the database refuses this too (0350). */
+    if (input.decision !== 'Rejected' && (pr.requested_by === ctx.userId || pr.created_by === ctx.userId)) {
+      throw new Error('You cannot approve a purchase request you raised. Ask another approver.')
     }
 
     const patch: Record<string, unknown> = {
@@ -189,6 +201,9 @@ export const approvePurchaseRequestConfig: ActionConfig<ApprovePurchaseRequestIn
        does. An echo is treated as not-saved, never as success. */
     const persisted = updateResult.data as unknown as { id?: string; pr_no?: string; status?: string } | null
     if (updateResult.error) {
+      /* A database gate refused the decision (0334): a definite answer, shown as its own sentence. */
+      const refusal = /^GATE:[^|]*\|(.+)$/s.exec((updateResult.error as { message?: string }).message ?? '')?.[1]
+      if (refusal !== undefined) throw new Error(refusal)
       throw new Error(
         `The decision could not be confirmed against the database, so treat it as not recorded: ${
           (updateResult.error as { message?: string }).message ?? String(updateResult.error)

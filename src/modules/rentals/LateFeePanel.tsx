@@ -7,7 +7,7 @@ import type { Paisa } from '../../lib/money'
 import { settleLateFee, validateWaiver, formatOverage, bandExplanation, WAIVER_REASON_MIN } from '../../lib/lateFee'
 import type { LateFeeResult, LateFeeOutcome } from '../../lib/lateFee'
 import { useAuth } from '../../lib/auth'
-import { canApproveLateFeeWaiver } from '../../lib/rbac'
+import { canApproveLateFeeWaiver } from '../../lib/lateFee'
 import { readManagerApprovalRouting } from '../../lib/settingsStore'
 
 /**

@@ -241,6 +241,13 @@ export function mapDbRowToDocRow(row: DocumentRowDb): DocRow {
   }
 }
 
+/** Every value of the database's document_type list. */
+const DOCUMENT_TYPES = [
+  'Quotation', 'Rental Agreement', 'Packing List', 'Delivery Note', 'Return Report', 'Inspection Report',
+  'Damage Report', 'Tax Invoice', 'Receipt', 'Credit Note', 'Debit Note', 'Job Card', 'Service Report',
+  'Incident Report', 'Insurance Claim', 'Call Sheet', 'Pro Forma',
+] as const
+
 const DOCUMENT_COLUMNS =
   'id, client_uuid, document_no, document_type, booking_id, client_id, lifecycle_status, file_size_bytes, generated_by, signed_at, signed_by_name, created_at'
 
@@ -253,8 +260,12 @@ export async function listDocuments(filters?: ListFilters): Promise<ListQueryRes
 
     if (filters?.search && filters.search.trim().length > 0) {
       const term = sanitiseSearchTerm(filters.search)
-      if (term) {
-        query = query.or(`document_no.ilike.%${term}%,document_type.ilike.%${term}%`)
+      if (term.length > 0) {
+        // document_type is a fixed list in the database, so it is matched here, not with ilike.
+        const types = DOCUMENT_TYPES.filter((t) => t.toLowerCase().includes(term.toLowerCase()))
+        query = query.or(
+          [`document_no.ilike.%${term}%`, ...(types.length ? [`document_type.in.(${types.map((t) => `"${t}"`).join(',')})`] : [])].join(','),
+        )
       }
     }
 
@@ -283,12 +294,15 @@ export async function listDocuments(filters?: ListFilters): Promise<ListQueryRes
     if (filters?.chips?.booking_id?.[0]) {
       const bId = filters.chips.booking_id[0]
       try {
-        const { data: sigRefs } = await supabase
+        // The category and the file's own removal are columns of `evidence_files`, not of the reference.
+        // Filtering the reference by `category` was refused with 42703 for every role, and the empty catch
+        // below hid it, so a signed agreement never appeared on its booking (AUD-004, 23 Dec 2026).
+        const { data: sigRefs, error: sigError } = await supabase
           .from('evidence_references')
           .select(`
             id,
             created_at,
-            evidence_files (
+            evidence_files!inner (
               id,
               storage_path,
               original_filename,
@@ -296,7 +310,11 @@ export async function listDocuments(filters?: ListFilters): Promise<ListQueryRes
             )
           `)
           .eq('booking_id', bId)
-          .eq('category', 'Client Documents')
+          .is('removed_at', null)
+          .is('evidence_files.removed_at', null)
+          .eq('evidence_files.category', 'Client Documents')
+
+        if (sigError) console.error(`Signed agreements for this booking could not be read: ${sigError.message}`)
 
         if (sigRefs && sigRefs.length > 0) {
           interface EvidenceFileSubRow {

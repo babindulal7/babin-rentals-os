@@ -1,5 +1,5 @@
 import { formatAd, toBs, formatBs } from '../../../lib/bs'
-import { useState, useEffect, useCallback, useMemo, useId } from 'react'
+import { useState, useEffect, useCallback, useMemo, useId, useRef } from 'react'
 import { Modal } from '../../../components/ui/Modal'
 import { Button } from '../../../components/ui/Button'
 import Icon from '../../../components/ui/Icon'
@@ -10,6 +10,7 @@ import { canViewMoney, canDecideExtensionClash } from '../../../lib/rbac'
 import { readManagerApprovalRouting } from '../../../lib/settingsStore'
 import { checkExtensionClash, type ExtensionClashDetail } from '../../../lib/queries/extensionClash'
 import { supabase } from '../../../lib/supabase'
+import { generateClientUuid } from '../../../lib/dataAccess'
 
 export interface ExtendRentalModalProps {
   isOpen: boolean
@@ -62,6 +63,9 @@ export function ExtendRentalModal({
   const routing = readManagerApprovalRouting()
   const isManager = userRole ? canDecideExtensionClash(userRole, routing) : false
   const radioGroupId = useId()
+  /* Law 8: one key for one extension. Kept after a failure, so pressing again after a lost reply returns the first
+     answer instead of adding the days twice; dropped on success, so a second, deliberate extension is a new one. */
+  const attempt = useRef<{ intent: string; clientUuid: string } | null>(null)
 
   // 1. Day selection: +1 day default (1-tap budget), +2 days, or custom
   const [dayChoice, setDayChoice] = useState<'1' | '2' | 'custom'>('1')
@@ -79,7 +83,6 @@ export function ExtendRentalModal({
   // T3-29: Manager clash decisions
   const [managerDecision, setManagerDecision] = useState<'move_next_booking' | 'mark_at_risk' | 'refuse'>('move_next_booking')
   const [managerReason, setManagerReason] = useState('Approved extension with alternative arrangement for upcoming booking.')
-  const [sentToManager, setSentToManager] = useState(false)
 
   // 5. Booking lines for rate calculation
   const [lines, setLines] = useState<
@@ -268,21 +271,32 @@ export function ExtendRentalModal({
     setIsSubmitting(true)
     setError(null)
 
+    const intent = `${bookingId}|${currentReturnDate ?? ''}|${days}`
+    if (attempt.current?.intent !== intent) attempt.current = { intent, clientUuid: generateClientUuid() }
+
     try {
       const res = await extendRental(
         {
           id: bookingId,
+          clientUuid: attempt.current.clientUuid,
           days,
           reason: reason.trim(),
           pricingOption,
           clashDecision: clashes.length > 0 ? {
             decision: managerDecision,
             reason: managerReason.trim(),
-            conflictingBookingId: clashes[0]?.conflictingBookingNo ?? undefined,
+            // The booking number replaced the id for display; record_extension_clash_decision
+            // casts this field to uuid, so it must be the id (audit 22 Dec 2026).
+            conflictingBookingId: clashes[0]?.conflictingBookingId ?? undefined,
+            // RULING 2026-12-22 (R-1222.12): one decision for each clashing booking.
+            conflictingBookingIds: clashes
+              .map((c) => c.conflictingBookingId)
+              .filter((id): id is string => typeof id === 'string' && id.length > 0),
           } : undefined,
         },
         { userId: user.id, role: user.role },
       )
+      attempt.current = null
 
       if (res.refused) {
         alert('Extension refused by Manager. Equipment must be returned on time.')
@@ -333,20 +347,7 @@ export function ExtendRentalModal({
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting} style={{ minHeight: 44 }}>
             Cancel
           </Button>
-          {(clashes ?? []).length > 0 && !isManager ? (
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => {
-                setSentToManager(true)
-                alert('Extension request sent to Manager for decision (B41).')
-                onClose()
-              }}
-              style={{ minHeight: 44, fontWeight: 700 }}
-            >
-              {sentToManager ? 'Sent to Manager' : 'Send to Manager for Decision'}
-            </Button>
-          ) : (
+          {clashes.length > 0 && !isManager ? null : (
             <Button
               variant={clashes.length > 0 && managerDecision === 'refuse' ? 'danger' : 'primary'}
               onClick={() => handleSubmit()}
@@ -633,7 +634,7 @@ export function ExtendRentalModal({
               </div>
             ) : (
               <div style={{ marginTop: 6, fontSize: 'var(--t-meta)', color: 'var(--muted)', background: 'var(--card)', padding: 10, borderRadius: 'var(--r-btn)' }}>
-                This clash requires an Owner, Admin, or Manager decision. Coordinators cannot override alone (B41). Use &quot;Send to Manager&quot; below.
+                This clash needs an Owner, Admin or Manager decision (B41). Nothing has been sent or saved: ask one of them to open this rental and choose Extend.
               </div>
             )}
           </div>

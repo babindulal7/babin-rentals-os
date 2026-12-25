@@ -2,6 +2,7 @@ import { createAction, type ActionContext, type ActionConfig } from '../core';
 import { EVENT_TYPES } from '../../events/eventBus';
 import { idempotentInsert, generateClientUuid } from '../../lib/dataAccess';
 import { supabase } from '../../lib/supabase';
+import { rentalDaysBetween } from '../../lib/rentalDays';
 import { toRupees, type Paisa } from '../../lib/money';
 
 export type CreateSubRentalInput = {
@@ -73,27 +74,27 @@ export const createSubRentalConfig: ActionConfig<CreateSubRentalInput, CreateSub
     let resolvedBooking: {
       id: string;
       booking_no: string;
-      duration_days?: number;
+      pickup_at?: string | null;
+      return_at?: string | null;
+      rental_day_start?: number | null;
     } | null = null;
 
     if (rawBooking) {
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawBooking);
       const query = supabase
         .from('bookings')
-        .select('id, booking_no, duration_days');
+        .select('id, booking_no, pickup_at, return_at, rental_day_start');
 
-      const { data } = isUuid
+      const { data, error: bookingError } = isUuid
         ? await query.or(`id.eq.${rawBooking},booking_no.eq.${rawBooking}`).maybeSingle()
         : await query.eq('booking_no', rawBooking).maybeSingle();
 
-      if (data) {
-        resolvedBooking = data;
-      } else if (isUuid) {
-        resolvedBooking = {
-          id: rawBooking,
-          booking_no: rawBooking,
-        };
-      }
+      if (bookingError) throw new Error(`Booking ${rawBooking} could not be read, so the sub-rental was not saved: ${bookingError.message}`);
+      if (data) resolvedBooking = data;
+    }
+    // The line lives on a booking. Without one nothing is stored, so this may never report success.
+    if (!resolvedBooking) {
+      throw new Error(rawBooking ? `Booking ${rawBooking} was not found. The sub-rental was not saved.` : 'Choose the booking this sub-rental is for.');
     }
 
     // Resolve supplier if vendorId or vendorName provided
@@ -114,21 +115,21 @@ export const createSubRentalConfig: ActionConfig<CreateSubRentalInput, CreateSub
 
     const now = new Date().toISOString();
     const actionUuid = input.clientUuid || generateClientUuid();
-    const year = new Date().getFullYear();
 
-    // Allocate sequential reference number for sub-rental
-    const { count } = await supabase
-      .from('booking_lines')
-      .select('*', { count: 'exact', head: true })
-      .eq('line_type', 'Sub-rental');
-    const nextSeq = (count ?? 0) + 1;
-    const subRentalId = `SR-${year}-${String(nextSeq).padStart(4, '0')}`;
+    const { data: minted, error: numberError } = await supabase.rpc('next_document_number', { p_sequence_key: 'sub_rental' });
+    if (numberError || !minted) {
+      throw new Error(`No sub-rental number could be taken, so nothing was saved: ${numberError?.message ?? 'no number returned'}`);
+    }
+    let subRentalId = String(minted);
 
     let lineId: string | undefined = undefined;
 
     // If a booking is present, persist as a booking_lines row of type 'Sub-rental'
     if (resolvedBooking) {
-      const days = input.days ? Math.max(1, Math.floor(input.days)) : Math.max(1, resolvedBooking.duration_days || 1);
+      const bookingDays = resolvedBooking.pickup_at && resolvedBooking.return_at
+        ? rentalDaysBetween(resolvedBooking.pickup_at, resolvedBooking.return_at, resolvedBooking.rental_day_start ?? undefined) ?? 1
+        : 1;
+      const days = input.days ? Math.max(1, Math.floor(input.days)) : Math.max(1, bookingDays);
       const qty = input.qty ? Math.max(1, Math.floor(input.qty)) : 1;
       const supplierCostRupees = input.costPaisa !== undefined ? toRupees(input.costPaisa as Paisa) : 0;
       const chargeRateRupees = input.chargePaisa !== undefined
@@ -150,17 +151,20 @@ export const createSubRentalConfig: ActionConfig<CreateSubRentalInput, CreateSub
         supplier_id: resolvedSupplierId,
         supplier_cost: supplierCostRupees,
         markup_amount: markupRupees,
-        line_note: input.notes?.trim() || (input.vendorName ? `Vendor: ${input.vendorName.trim()}` : `Sub-rental ref: ${subRentalId}`),
+        // The reference is kept on every line, so a retry can answer with the first one.
+        line_note: [input.notes?.trim() || (input.vendorName ? `Vendor: ${input.vendorName.trim()}` : ''), `Sub-rental ref: ${subRentalId}`].filter(Boolean).join(' · '),
         created_by: ctx.userId,
       };
 
       // Law 6: rate, discount_amount, supplier_cost, markup_amount revoked from authenticated select.
-      // Must use returnRow: false to prevent 42501 permission error.
+      // Only these two columns are read back, never a price.
       const inserted = await idempotentInsert('booking_lines', bookingLineRow, {
-        returnRow: false,
+        returningColumns: 'id, line_note',
       });
 
-      lineId = (inserted as { id?: string })?.id || actionUuid;
+      const saved = inserted.data as { id?: string; line_note?: string | null } | null;
+      lineId = saved?.id || actionUuid;
+      subRentalId = saved?.line_note?.match(/Sub-rental ref: (\S+)$/)?.[1] ?? subRentalId;
     }
 
     const events = [

@@ -183,7 +183,8 @@ export async function fetchRebookSource(
   const products = new Map<string, RebookProductToday>()
   if (productIds.length > 0) {
     const { data: productData, error: productError } = await supabase
-      .from('products')
+      // products.daily_rate is withheld on the base table; products_v shows it to money roles (Law 6).
+      .from('products_v')
       .select('id, name, is_active, daily_rate, categories:inventory_categories ( name )')
       .in('id', productIds)
     if (productError) throw new Error(`Could not read today's product rates: ${productError.message}`)

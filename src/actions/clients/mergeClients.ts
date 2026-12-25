@@ -133,7 +133,7 @@ export const mergeClientsConfig: ActionConfig<MergeClientsInput, MergeClientsRes
     if (bookingIds.length > 0) {
       const { count: linkedCases } = await supabase
         .from('cases')
-        .select('*', { count: 'exact', head: true })
+        .select('id', { count: 'exact', head: true })
         .in('linked_booking_id', bookingIds);
       casesCount = linkedCases ?? 0;
     }

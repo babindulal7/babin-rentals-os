@@ -35,7 +35,7 @@ describe('createMaintenanceJob', () => {
     fromMock.mockReturnValue({
       select: () => ({ count: 4 }),
     })
-    idempotentInsertMock.mockResolvedValueOnce({ id: 'mnt-1' })
+    idempotentInsertMock.mockResolvedValueOnce({ data: { id: 'mnt-1', record_no: 'MNT-2026-0004' }, error: null })
 
     const res = await createMaintenanceJob(
       {
@@ -47,7 +47,8 @@ describe('createMaintenanceJob', () => {
       ctx,
     )
 
-    expect(res).toEqual({ success: true, id: 'mnt-1', recordNo: 'MNT-2026-0005' })
+    // The saved row already had a number (a retry): that one is reported.
+    expect(res).toEqual({ success: true, id: 'mnt-1', recordNo: 'MNT-2026-0004' })
     expect(idempotentInsertMock).toHaveBeenCalledWith(
       'maintenance_records',
       expect.objectContaining({ record_no: 'MNT-2026-0005', product_unit_id: 'unit-1' }),

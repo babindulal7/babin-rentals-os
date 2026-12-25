@@ -97,6 +97,7 @@ describe('Gate Registry & Error Parser', () => {
       'gate.return.units_unaccounted',
       'gate.cancel.stage_too_late',
       'gate.cancel.reason_missing',
+      'gate.cancel.recorded_only',
       'gate.reopen.role',
       'gate.close.no_invoice',
       'gate.close.invoice_unsettled',
