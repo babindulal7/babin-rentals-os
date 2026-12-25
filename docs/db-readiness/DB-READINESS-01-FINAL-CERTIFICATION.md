@@ -1,30 +1,41 @@
 # DB-READINESS-01 — Final Certification Summary
 
 **Date:** December 25, 2026  
-**Coordinated Evidence:** AGENT-04 (PR `#720`) + AGENT-06 (`A6-18`–`A6-25`) + RC24 (`1af9d214f0586fba1ddd8537edf0c99153555c42`)
+**Coordinated Evidence:** AGENT-04 (PR `#720` + `5b3769e01` + `749ff694a`) + AGENT-06 (`A6-18`–`A6-25`) + RC24 (`1af9d214f` integrated at `749ff694a`)  
+**Integration PR:** https://github.com/babindulal7/babin-rentals-os/pull/722 (`rc24/backup-integration-fix`, unmerged)
 
 ---
 
-## 1. Verified Completed Tasks
+## 1. Verified Completed Tasks (`749ff694a`)
 
-- **Production & Staging Read-Only Audits:** `sxguwvgoserhdolewibb` (`PG 17.6`, `309` migrations, `1,103` rows across `187` tables, `0` clients/bookings/payments) and `klhmsrunqrdxjudyhnkm` (`PG 17.11`, `316` migrations, `1,197` rows) reconciled.
-- **Full-ACL AEAD Backup & Off-Machine Restore:** `2026-12-25T03-00-06Z` verified on Google Drive with download-back SHA-256; restored into isolated PG `17.12` in **`22.58s`** with 100% grants (`anon=21`, `authenticated=292`, `service_role=326`), RLS (`382`), and data (`1,103`) parity.
-- **Agent 06 `A6-18`–`A6-25` Remediation:** `npm run test:backup` **21/21 PASS**; `node scripts/synthetic-recovery-drill.mjs` **PASS**; `db-backup-auto.ps1 -DryRun` **PASS**.
-- **Canonical Backup Consolidation:** `scripts/db-backup-auto.ps1` + `scripts/backup-crypto.mjs` (`BABIN-AEAD-V1`) + `scripts/backup-storage-aead.mjs` + `scripts/check-backup-freshness.ps1` unified; duplicate `BabinRentals-DB-Backup-6H` disabled; retention deletion **DISABLED**.
-- **RC24 `1af9d214f` Rehearsal:** `76/76` pending migrations applied cleanly on isolated PG17 (`babin_rc24_rehearsal_1af9d214f`), `0` failures.
-
----
-
-## 2. Remaining Blockers & Owner Actions
-
-1. Configure `SUPABASE_SERVICE_ROLE_KEY` locally and run `node scripts/backup-storage-aead.mjs` (7 `evidence` objects).
-2. Store recovery key in Owner's off-Windows vault.
-3. Approve & verify live scheduled execution of canonical `BabinRentalsOS-DBBackup-Regular-6h`.
-4. Execute physical independent-machine (Mac) restore drill when reachable.
+- **All 18 Canonical Gates (`npm run gates`):** **18/18 PASS** on `749ff694a` (Typecheck, Lint, Local API guards 22/22, Unit tests & coverage — all 883 test files / 0 failures, `check:pglite` 374/374, `db:plan:selftest`, Financial integrity, Security, Lifecycle 167/167, Server contracts, Partial return, Progress lint, Receipt integrity, Shell lint, UI-copy lint, Contrast, Fixtures, Vite build). The 34 UI failures seen earlier on the un-rebased `infra/agent-04-database-readiness` branch are **resolved** on `749ff694a`.
+- **Backup & Failure Injection Suite (`npm run test:backup`):** **29/29 PASS**.
+- **Storage AEAD Recovery (`A4-F03`):** `7/7` objects (`1,448,204` bytes), `9/9` Google Drive artifacts verified via `gdrive readonly download` + SHA-256, isolated restore `7/7` verified.
+- **Owner Off-Windows Key Escrow:** Confirmed complete on Dec 25, 2026 (`C:\Users\use\BabinBackupKeys\recovery.key` preserved without rotation, `use:(R,W)` ACLs, zero DPAPI).
+- **Database Backup, Restore & RC24 Migration Rehearsal:** `babin_cert_drill_20261225` restored in **`22.58s`**; `76/76` RC24 migrations applied cleanly; `synthetic-recovery-drill.mjs` **PASS**.
 
 ---
 
-## 3. Verdict
+## 2. Remaining Blockers & Failures (Honest Status)
 
-- **December 31 Internal Trial:** **GO**
-- **January 31 Production Cutover:** **HOLD** (until the 4 items above close)
+1. **Scheduled Task Live Execution (`FAIL`):** `BabinRentalsOS-DBBackup-Regular-6h` ran at `12:00:01 PM NPT` and failed (`LastTaskResult = 1`) because `gdrive` CLI credentials (`gdrive auth login` / `GCLI_ACCESS_TOKEN`) are missing in the scheduled session (`failure_regular_2026-12-25T06-15-04Z.json`). `Daily`/`Weekly`/`Monthly` have not run (`267011`).
+2. **External Alert Delivery (`BLOCKED`):** `BABIN_BACKUP_ALERT_WEBHOOK` is unset in environment and `.env.local` (`ENV_LOCAL_HAS_WEBHOOK=False`).
+3. **Physical Independent-Machine Restore (`BLOCKED`):** Mac-side physical restore awaits Mac host access.
+4. **Auth/Edge Vault Export (`PARTIAL`):** Inventoried in `AGENT-04-AUTH-EDGE-RECOVERY-INVENTORY.md`; offline Owner vault export of Auth/Edge secrets not independently verified.
+
+---
+
+## 3. Agent 06 Certification Deliverables
+
+- [`AGENT-06-INDEPENDENT-SECURITY-REVIEW.md`](./AGENT-06-INDEPENDENT-SECURITY-REVIEW.md)
+- [`AGENT-06-FAILURE-INJECTION-RESULTS.md`](./AGENT-06-FAILURE-INJECTION-RESULTS.md)
+- [`AGENT-06-BACKUP-COMPATIBILITY.md`](./AGENT-06-BACKUP-COMPATIBILITY.md)
+- [`AGENT-06-SCHEDULED-EXECUTION-EVIDENCE.md`](./AGENT-06-SCHEDULED-EXECUTION-EVIDENCE.md)
+- [`AGENT-06-FINAL-ACCEPTANCE-MATRIX.md`](./AGENT-06-FINAL-ACCEPTANCE-MATRIX.md)
+
+---
+
+## 4. Verdict
+
+- **December 31 Internal Trial:** **GO** (manual AEAD DB + Storage backup/restore, `29/29` backup tests, and `18/18` CI gates verified on `749ff694a`).
+- **January 31 Production Cutover:** **HOLD** (until scheduled `gdrive` auth, external alert webhook, Auth/Edge offline vault verification, and physical Mac restore drill close).
