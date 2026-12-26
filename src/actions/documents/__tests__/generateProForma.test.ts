@@ -170,7 +170,7 @@ describe('generateProForma Action (T3-27, B18, B55, Law 6, Law 7)', () => {
           { bookingId: 'booking-uuid-1' },
           { userId: 'user-wh-1', role },
         ),
-      ).rejects.toThrow(/Only financial staff may generate a pro forma invoice/i)
+      ).rejects.toThrow(/Law 6 money-blindness/i)
     }
   })
 

@@ -223,7 +223,7 @@ export const updateBundleConfig: ActionConfig<UpdateBundleInput, UpdateBundleRes
     }
     if (!input.clientUuid || input.clientUuid.trim() === '') {
       throw new Error(
-        'This edit carries no idempotency key, so a retry could apply it twice. Nothing was sent.',
+        'This edit carries no idempotency key, so a retry could apply it twice. Nothing was sent. (Law 8)',
       );
     }
 
@@ -265,7 +265,7 @@ export const updateBundleConfig: ActionConfig<UpdateBundleInput, UpdateBundleRes
 
     for (const [i, a] of adds.entries()) {
       if (!a.clientUuid || a.clientUuid.trim() === '') {
-        throw new Error(`New component ${i + 1} carries no idempotency key. Nothing was sent.`);
+        throw new Error(`New component ${i + 1} carries no idempotency key (Law 8). Nothing was sent.`);
       }
       if (!Number.isFinite(a.qty) || a.qty < 1) {
         throw new Error(`New component ${i + 1} has a quantity below 1 — the database refuses it.`);
@@ -287,7 +287,7 @@ export const updateBundleConfig: ActionConfig<UpdateBundleInput, UpdateBundleRes
       }
       if (!d.clientUuid || d.clientUuid.trim() === '') {
         throw new Error(
-          `Deactivated component ${i + 1} carries no idempotency key. Nothing was sent.`,
+          `Deactivated component ${i + 1} carries no idempotency key (Law 8). Nothing was sent.`,
         );
       }
     }

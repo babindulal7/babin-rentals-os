@@ -1465,11 +1465,12 @@ export default function HandoverWorkspace({
       isDirty,
       label: 'Confirm & Next →',
       error: dispatchError,
+      held: stageHeld === null ? null : `Session recorded, but ${floor?.bookingNo ?? 'this booking'} is still ${floor?.stage ?? 'at its old stage'}: ${stageHeld.heldBy.length === 0 ? 'some lines' : `${stageHeld.heldBy.length} line${stageHeld.heldBy.length === 1 ? '' : 's'}`} still need resolving before the stage can move.`,
       focusBlocker,
       progress: { done: outUnits, total: totalUnits },
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- focusBlocker is re-created each render; listing it would re-register the action bag on every render
-  }, [onRegisterActions, isOnline, canComplete, dispatching, isDirty, dispatchError, blockedReason, blockerTarget, outUnits, totalUnits])
+  }, [onRegisterActions, isOnline, canComplete, dispatching, isDirty, dispatchError, blockedReason, blockerTarget, outUnits, totalUnits, stageHeld, floor?.bookingNo, floor?.stage])
 
   /* ── honest degradations, before any workspace chrome ──────────────────── */
 
@@ -2617,12 +2618,12 @@ export default function HandoverWorkspace({
                 <span style={{ fontSize: 'var(--t-meta)', color: 'var(--muted)' }}>
                   Nothing is saved until {primaryLabel} — cancelling discards this session
                 </span>
-                <span style={{ marginLeft: 'auto' }} title={!isOnline ? 'Custody transitions require an internet connection' : (gateSummary ?? undefined)}>
+                <span style={{ marginLeft: 'auto' }} title={!isOnline ? 'Custody transitions require an internet connection (R-40)' : (gateSummary ?? undefined)}>
                   <button
                     type="button"
                     disabled={!isOnline || !canComplete || dispatching}
                     onClick={completeSession}
-                    title={!isOnline ? 'Custody transitions require an internet connection' : undefined}
+                    title={!isOnline ? 'Custody transitions require an internet connection (R-40)' : undefined}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',

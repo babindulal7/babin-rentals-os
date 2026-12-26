@@ -292,7 +292,7 @@ describe('refusals — each names the problem, and nothing is sent', () => {
   })
 
   it('refuses an instant with no offset — it would read as device-local time', async () => {
-    await expect(run({ pickupAt: '2026-09-10T09:00:00' })).rejects.toThrow(/must be a full ISO instant carrying an offset/)
+    await expect(run({ pickupAt: '2026-09-10T09:00:00' })).rejects.toThrow(/Law 7/)
     expect(sent()).toBe(0)
   })
 

@@ -17,7 +17,7 @@
  * 3. Law 1 — UI never computes or directly writes movements.
  * 4. RL-05 & Close Gate — Close rental requires `received_amount - refunded_amount - applied_amount === 0`.
  *    This action writes the `deposit_movements` rows (`Released` and/or `Applied`) that bring the held balance to zero.
- * 5. Capability: `deposit.release` (docs/PERMISSIONS.md §4.6) — Owner · Admin · Manager · Accounts.
+ * 5. Capability: `deposit.release` (R-1220.5 / O-86 / OS-035) — Owner-only until approval limits are configured.
  * 6. Fail-closed: Never queued offline (`queueOnFailure: false`).
  */
 
@@ -100,7 +100,7 @@ export const settleDepositConfig: ActionConfig<SettleDepositInput, SettleDeposit
       throw new Error('A booking reference is required to settle a deposit.')
     }
     if (!input.clientUuid || input.clientUuid.trim() === '') {
-      throw new Error('This settlement carries no idempotency key.')
+      throw new Error('This settlement carries no idempotency key (Law 8).')
     }
 
     if (!Number.isFinite(input.releasePaisa) || input.releasePaisa < 0) {

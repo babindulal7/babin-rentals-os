@@ -161,7 +161,7 @@ describe('RoleTaskCockpit Component (T5-11, W61, W79, W31)', () => {
     })
 
     expect(container.textContent).toContain('Financial Settlement & Invoices')
-    expect(container.textContent).toContain('Payments Due')
+    expect(container.textContent).toContain('Outstanding Invoices')
     expect(container.textContent).toContain('Who Owes')
     expect(container.textContent).toContain('Daily Closing')
 

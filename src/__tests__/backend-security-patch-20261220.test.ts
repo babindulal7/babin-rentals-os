@@ -156,7 +156,9 @@ describe('verify_jwt and CORS are stated per function (fixes 3 and 4)', () => {
 
   it('calendar-feed and rider-link keep their own token checks once verify_jwt is off', () => {
     expect(read('supabase/functions/calendar-feed/index.ts')).toContain('get_calendar_feed')
-    expect(read('supabase/functions/rider-link/index.ts')).toContain('tokenHash')
+    const riderLink = read('supabase/functions/rider-link/index.ts')
+    expect(riderLink).toContain('tokenHash')
+    expect(riderLink).not.toContain("searchParams.get('token')")
   })
 })
 
@@ -170,9 +172,10 @@ describe('local auth and MFA config (fix 5)', () => {
     return next === -1 ? rest : rest.slice(0, next)
   }
 
-  it('minimum password length is 12, the length in docs/PERMISSIONS.md', () => {
-    expect(section('\n[auth]\n')).toMatch(/^minimum_password_length\s*=\s*12\s*$/m)
-    expect(read('docs/PERMISSIONS.md')).toContain('12 chars')
+  it('minimum password length is 8 (RULING 2026-12-23) and complexity matches O-78 (b)', () => {
+    expect(section('\n[auth]\n')).toMatch(/^minimum_password_length\s*=\s*8\s*$/m)
+    expect(section('\n[auth]\n')).toMatch(/^password_requirements\s*=\s*"lower_upper_letters_digits_symbols"\s*$/m)
+    expect(read('docs/PERMISSIONS.md')).toContain('8 chars')
   })
 
   it('email confirmation is on for the local stack', () => {

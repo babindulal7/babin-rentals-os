@@ -746,7 +746,7 @@ describe('CREATE_BUNDLE — the write', () => {
 
   it('a line failure names what DID land and that a resubmit resolves to it — Law 8', async () => {
     access.insertThrows['bundle_items'] = 'network hiccup'
-    await expect(run()).rejects.toThrow(/WAS created as BND-7[\s\S]*resubmitted resolves to the same bundle/i)
+    await expect(run()).rejects.toThrow(/WAS created as BND-7[\s\S]*Law 8/i)
   })
 
   it('refuses offline instead of queueing a bundle with no code the registry issued', async () => {

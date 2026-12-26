@@ -301,7 +301,7 @@ export const createEquipmentConfig: ActionConfig<CreateEquipmentInput, CreateEqu
     if (!input.clientUuid || input.clientUuid.trim() === '') {
       throw new Error(
         'This record carries no idempotency key, so a retry could create a second product under a second ' +
-          'asset code. Nothing was sent.',
+          'asset code. Nothing was sent. (Law 8)',
       )
     }
     if (input.status !== 'Draft' && input.status !== 'Active') {
@@ -550,7 +550,7 @@ export const createEquipmentConfig: ActionConfig<CreateEquipmentInput, CreateEqu
           `The equipment record WAS created as ${savedCode} (${writtenUnits.length} of ${units.length} unit${
             units.length === 1 ? '' : 's'
           } written), but unit ${i + 1} failed: ${friendly}. Fix the unit and save again — the same form ` +
-            `resubmitted resolves to the same record instead of creating a second one.`,
+            `resubmitted resolves to the same record instead of creating a second one (Law 8).`,
         )
       }
       writtenUnits.push({ serial: unit.serial.trim(), assetTag })

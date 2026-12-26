@@ -24,7 +24,7 @@ export type RefundPaymentResult = {
 
 export const refundPaymentConfig: ActionConfig<RefundPaymentInput, RefundPaymentResult> = {
   name: 'REFUND_PAYMENT',
-  // docs/PERMISSIONS.md F-a: Owner · Admin · Manager only.
+  // R-1220.5 / O-86 / OS-035: Owner-only until approval limits are configured.
   permissions: ['payment.reverse'],
   implemented: true,
 
@@ -34,7 +34,7 @@ export const refundPaymentConfig: ActionConfig<RefundPaymentInput, RefundPayment
       throw new Error('Reversal amount must be a positive number greater than 0.')
     }
     if (!input.reason?.trim() || input.reason.trim().length < 10) {
-      throw new Error('Reversal reason must be at least 10 characters.')
+      throw new Error('Reversal reason must be at least 10 characters (Law 4).')
     }
   },
 

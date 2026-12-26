@@ -8,6 +8,7 @@ import { formatMoney, rupees, toRupees } from '../../lib/money'
 import type { Paisa } from '../../lib/money'
 import { useAuth } from '../../lib/auth'
 import { canApproveDamage } from '../../lib/rbac'
+import { readManagerApprovalRouting } from '../../lib/settingsStore'
 import { useCanViewMoney } from '../../lib/moneyVisibility'
 import {
   approverFor,
@@ -146,8 +147,6 @@ export function DamageTab() {
      removes the row from it, so the message would render into a branch that no
      longer exists. Held here and shown above the list instead. */
   const [justApproved, setJustApproved] = useState<{ unitName: string } | null>(null)
-  // Law 12: a failed approve or reject stays inline above the list, never a blocking alert.
-  const [actionError, setActionError] = useState<string | null>(null)
   const [chargeDraft, setChargeDraft] = useState<Record<string, string>>({})
 
   const pending = useMemo(() => findings.filter((f) => f.state === 'Awaiting Approval'), [findings])
@@ -202,7 +201,6 @@ export function DamageTab() {
           onRetry={loadFindings}
         />
       )}
-      {actionError && <ErrorBanner title="Could not update the damage finding" message={actionError} />}
 
       {justApproved && (
         <div role="status" style={{ ...cardStyle, padding: '10px 12px', display: 'flex', alignItems: 'flex-start', gap: 'var(--sp-sm)' }}>
@@ -223,12 +221,16 @@ export function DamageTab() {
             {pending.map((f) => {
               const draft = chargeDraft[f.id]
               const chargePaisa: Paisa = draft === undefined ? f.chargePaisa : rupees(Number(draft) || 0)
-              const validation = validateDamageReport({
-                description: f.description,
-                photos: f.photos,
-                chargePaisa,
-                replacementPaisa: f.replacementPaisa,
-              })
+              const routing = readManagerApprovalRouting()
+              const validation = validateDamageReport(
+                {
+                  description: f.description,
+                  photos: f.photos,
+                  chargePaisa,
+                  replacementPaisa: f.replacementPaisa,
+                },
+                routing,
+              )
               const settlement = settleDeposit(f.depositPaisa, chargePaisa)
               /* The engine decides who signs; the screen only reports it. A
                  Manager looking at a Rs 1,85,000 finding is told plainly that
@@ -354,11 +356,10 @@ export function DamageTab() {
                           /* The move and the unavailability are one fact the
                              engine returns together — the screen reports both or
                              neither. */
-                          setActionError(null)
                           setJustApproved(effect.availableForBooking === false ? { unitName: f.unitName } : null)
                         } catch (err) {
                           console.error('Failed to approve damage', err)
-                          setActionError('Failed to approve damage: ' + (err instanceof Error ? err.message : String(err)))
+                          alert('Failed to approve damage: ' + (err instanceof Error ? err.message : String(err)))
                         }
                       }}
                     >
@@ -381,11 +382,10 @@ export function DamageTab() {
                           setFindings((prev) =>
                             prev.map((x) => (x.id === f.id ? { ...x, state: 'Rejected', approvedBy: approver } : x)),
                           )
-                          setActionError(null)
                           setJustApproved({ unitName: `${f.unitName} (charge absorbed / waived)` })
                         } catch (err) {
                           console.error('Failed to resolve damage rejection', err)
-                          setActionError('Failed to reject damage: ' + (err instanceof Error ? err.message : String(err)))
+                          alert('Failed to reject damage: ' + (err instanceof Error ? err.message : String(err)))
                         }
                       }}
                     >
@@ -452,7 +452,7 @@ export function DamageTab() {
                   {f.approvedBy && <span style={{ fontSize: 'var(--t-th)', color: 'var(--muted)' }}>by {f.approvedBy}</span>}
                   {/* `approverFor` is re-read here rather than stored, so a
                       changed threshold reclassifies history consistently. */}
-                  <Chip tone="neutral">{approverFor(f.chargePaisa)} level</Chip>
+                  <Chip tone="neutral">{approverFor(f.chargePaisa, readManagerApprovalRouting())} level</Chip>
                 </div>
               )
             })}

@@ -187,7 +187,7 @@ export const TAB_SUMMARY: Record<TabKey, string> = {
   people: 'User list, role assignment, and the nine-role permissions matrix.',
   branches: 'Branch list, and the warehouses, racks and zones under each one.',
   system: 'Appearance, notifications, preferences, security and the admin tools.',
-  texts: 'Automatic client emails, reminder wording, and document texts.',
+  texts: 'Automatic client emails, reminder wording, and document texts (B20).',
 }
 
 

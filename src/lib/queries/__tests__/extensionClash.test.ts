@@ -195,7 +195,7 @@ describe('checkExtensionClash (P0 Issue #171 fail-closed verification)', () => {
       expect(result.status).toBe('clash')
       expect(result.clashes).toHaveLength(1)
       expect(result.clashes[0]!.conflictingBookingNo).toBe('BK-101')
-      expect(result.clashes[0]!.detail).toContain('Sub-rent or alternative item required.')
+      expect(result.clashes[0]!.detail).toContain('Sub-rent or alternative item required (T3-13)')
     })
 
     it('detects quantity capacity clash on quantity-tracked items', async () => {

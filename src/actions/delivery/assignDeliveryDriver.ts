@@ -34,7 +34,7 @@ export const assignDeliveryDriver = createAction<AssignDeliveryDriverInput, Assi
   execute: async (input, ctx) => {
     const key = input.requestKey || (typeof crypto !== 'undefined' ? crypto.randomUUID() : undefined);
     if (!key) {
-      throw new Error('Request key could not be generated');
+      throw new Error('Request key could not be generated (Law 8)');
     }
 
     if (IS_MOCK) {

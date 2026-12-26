@@ -180,7 +180,7 @@ export const FINANCIAL_SECTIONS: Section[] = [
       {
         label: 'Allow overbooking',
         note: 'This device only — replaced by a per-product switch in T2-23. Off by default. When on here, a booked/maintenance chip in Add Item opens an override (sub-rent preferred); no shared or server-side policy is changed.',
-        readOnlyWhy: 'This device only — replaced by the switch on each product',
+        readOnlyWhy: 'This device only — replaced by the switch on each product (T2-23)',
       },
     ],
   },

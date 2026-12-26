@@ -74,7 +74,7 @@ export function PlannedDowntimeCard({
 
   return (
     <Card
-      title="Planned Downtime & Blocks"
+      title="Planned Downtime & Blocks (T2-21)"
       action={
         canPlan ? (
           <Button variant="primary" onClick={() => setIsModalOpen(true)}>

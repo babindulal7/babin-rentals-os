@@ -14,7 +14,6 @@ import {
 } from './equipmentAssist'
 import { recordFields, recordPayload, recordSectionKey, validateRecord, type RecordSnapshot, type RecordValues, type RecordValue } from '../../lib/recordEditor'
 import { useToast } from '../ui/Toast'
-import { ErrorBanner } from '../ui/StateViews'
 import { rupees, formatMoney } from '../../lib/money'
 import {
   SectionSaveStatusBadge,
@@ -75,8 +74,6 @@ export function EquipmentRecordEditor({
     setUserTouchedFields((prev) => new Set(prev).add(key))
   }
   const [uploadingPhoto, setUploadingPhoto] = useState<boolean>(false)
-  // Law 12: a failed upload stays inline until the next attempt, never a blocking alert.
-  const [photoError, setPhotoError] = useState<string | null>(null)
   const imagePreviewUrl: string | null = null
 
   const photoList = useMemo(() => {
@@ -86,7 +83,6 @@ export function EquipmentRecordEditor({
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    setPhotoError(null)
     setUploadingPhoto(true)
     try {
       const ext = file.name.split('.').pop() || 'jpg'
@@ -100,7 +96,7 @@ export function EquipmentRecordEditor({
       showSuccessToast('Photo uploaded to catalogue')
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error uploading'
-      setPhotoError(`Photo upload failed: ${msg}`)
+      alert(`Photo upload failed: ${msg}`)
     } finally {
       setUploadingPhoto(false)
       e.target.value = ''
@@ -389,7 +385,6 @@ export function EquipmentRecordEditor({
               JPG, PNG, or WebP. Equipment photos are not yet saveable directly into form rows without upload. Strips EXIF location and uploads to public catalogue bucket.
             </span>
           </div>
-          {photoError && <ErrorBanner message={photoError} />}
           {photoList.length > 0 && (
             <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
               {photoList.map((path, idx) => (

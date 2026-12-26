@@ -151,7 +151,7 @@ export interface RentalAgreementPdfData {
 
 export const DEFAULT_RENTAL_AGREEMENT_TERMS: readonly string[] = [
   '1. Equipment Ownership: All equipment listed in this agreement remains the exclusive property of Babin Rentals Kathmandu. The Hirer acquires no property interest or lien.',
-  '2. Inspection & Handover Condition: The Hirer verifies that all rented equipment has been inspected, tested, and accepted in clean, sound, and fully operational condition at Handover.',
+  '2. Inspection & Handover Condition: The Hirer verifies that all rented equipment has been inspected, tested, and accepted in clean, sound, and fully operational condition at Handover (T2-02).',
   '3. Safe Custody & Standard of Care: The Hirer agrees to maintain equipment with professional care, store it securely, and shield it from moisture, weather, voltage surges, and theft.',
   '4. Loss, Theft & Damage: The Hirer accepts full financial liability for any damage, loss, theft, or component missing while in their custody. Repairs and replacements are billed per official catalog/service rates.',
   '5. Rental Period & Return: Equipment must be returned to the rental desk by the agreed scheduled return date and time. Extensions require prior written approval from desk staff.',

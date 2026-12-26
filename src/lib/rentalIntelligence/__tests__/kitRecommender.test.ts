@@ -68,7 +68,7 @@ describe('Rental Intelligence RI-01: Kit Recommender Engine', () => {
     const caretakerAdv = result.advices.find((a) => a.id.includes('caretaker'))
     expect(caretakerAdv).toBeDefined()
     expect(caretakerAdv?.severity).toBe('review')
-    expect(caretakerAdv?.explanation).toContain('MANDATORY CARETAKER ATTACHED')
+    expect(caretakerAdv?.explanation).toContain('MANDATORY CARETAKER ATTACHED (Law 14)')
   })
 
   it('distinguishes included kit items from required dependencies and chargeable extras (RI-A08)', () => {

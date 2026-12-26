@@ -172,12 +172,15 @@ describe('canRecordPayment', () => {
 })
 
 describe('canReleaseDeposit', () => {
-  it('is Owner, Admin, Manager, and Accounts (M+ and Accounts per PERMISSIONS.md)', () => {
+  it('is Owner-only while approval limits are unconfigured (R-1220.5 / OS-035)', () => {
     const allowed = ALL_ROLES.filter((r) => canReleaseDeposit(r))
-    expect(allowed).toEqual(['Owner', 'Admin', 'Manager', 'Accounts'])
+    expect(allowed).toEqual(['Owner'])
   })
 
-  it('refuses money-blind roles and Coordinator', () => {
+  it('refuses Admin, Manager, Accounts, Coordinator, and money-blind roles', () => {
+    expect(canReleaseDeposit('Admin')).toBe(false)
+    expect(canReleaseDeposit('Manager')).toBe(false)
+    expect(canReleaseDeposit('Accounts')).toBe(false)
     expect(canReleaseDeposit('Warehouse')).toBe(false)
     expect(canReleaseDeposit('Technician')).toBe(false)
     expect(canReleaseDeposit('Driver')).toBe(false)
@@ -191,9 +194,9 @@ describe('canReleaseDeposit', () => {
 })
 
 describe('canReversePayment', () => {
-  it('is Owner, Admin and Manager only, matching payment_reversals RLS', () => {
+  it('is Owner-only while approval limits are unconfigured (R-1220.5 / OS-035)', () => {
     const allowed = ALL_ROLES.filter((r) => canReversePayment(r))
-    expect(allowed).toEqual(['Owner', 'Admin', 'Manager'])
+    expect(allowed).toEqual(['Owner'])
   })
 
   it('is blocked offline', () => {

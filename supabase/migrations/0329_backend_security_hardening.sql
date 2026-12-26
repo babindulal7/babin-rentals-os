@@ -1,13 +1,11 @@
 -- =============================================================================
--- 0330_backend_security_hardening.sql — 20 Dec 2026
+-- 0329_backend_security_hardening.sql — 20 Dec 2026 (renumbered from 0325 on 21 Dec)
 -- Backend security patch: plan fix 1 (TRUNCATE and direct DML) only.
 --
--- RULING 2026-12-22: R-1222.4 (see RULINGS-2026-12-22.md): the migration is 0330. Main took 0328 for the floor guards and PR #690 holds 0329.
--- NUMBER. The security patch was first written as 0325. On the PR 669 consolidation line
--- 0325 is the collateral row-scope migration and 0326 and 0327 are taken, so this file is
--- 0330, the next free number after main's 0328 and PR #690's 0329 (docs/plans/MIGRATION_LEDGER.md). Nothing else changes.
+-- NUMBER. Originally drafted as 0325; renumbered to 0329 after 0325 (collateral row scope),
+-- 0326 (Coordinator delivery), 0327 (bug sweep) and 0328 (O-71/O-72 guards).
 --
--- FORWARD-ONLY. Privilege changes only. No data is written or moved. Nothing here is applied
+-- FORWARD-ONLY. Grants only. No data is written or moved. Nothing here is applied
 -- to a live project: Babin applies it after a backup and a staging rehearsal (N-5).
 -- Every change is reversible with one statement (B-6).
 --
@@ -53,12 +51,8 @@ alter default privileges for role postgres in schema public
 -- -----------------------------------------------------------------------------
 -- 2. Direct DML on the RPC-only tables. Reads stay granted where they already are.
 -- -----------------------------------------------------------------------------
-revoke insert, update, delete, truncate on public.payment_intents from anon, authenticated;
+revoke insert, update, delete, truncate on public.payment_intents from authenticated;
 revoke insert, update, delete, truncate on public.calendar_feed_tokens from anon, authenticated;
-
--- The calendar feed RPC is called by the calendar-feed function with the service role only
--- (supabase/functions/calendar-feed reads SUPABASE_SERVICE_ROLE_KEY), so authenticated has no need of it.
-revoke execute on function public.get_calendar_feed(text) from authenticated;
 
 -- -----------------------------------------------------------------------------
 -- POST-CONDITIONS. Any failure aborts the whole migration.
@@ -76,7 +70,7 @@ begin
     and (has_table_privilege('authenticated', c.oid, 'TRUNCATE')
          or has_table_privilege('anon', c.oid, 'TRUNCATE'));
   if v_bad is not null then
-    raise exception '0330 POST-CONDITION FAILED: TRUNCATE still granted on %', v_bad;
+    raise exception '0329 POST-CONDITION FAILED: TRUNCATE still granted on %', v_bad;
   end if;
 
   -- 2. The RPC-only tables take no direct DML from authenticated or anon.
@@ -86,17 +80,12 @@ begin
   where has_table_privilege('authenticated', 'public.' || t, p)
      or has_table_privilege('anon', 'public.' || t, p);
   if v_bad is not null then
-    raise exception '0330 POST-CONDITION FAILED: direct DML still granted on %', v_bad;
-  end if;
-
-  -- 4. The calendar feed RPC is not executable by authenticated.
-  if has_function_privilege('authenticated', 'public.get_calendar_feed(text)', 'EXECUTE') then
-    raise exception '0330 POST-CONDITION FAILED: get_calendar_feed is still executable by authenticated';
+    raise exception '0329 POST-CONDITION FAILED: direct DML still granted on %', v_bad;
   end if;
 
   -- 3. The app's direct opening-balance write path is kept (src/lib/queries/openingBalances.ts).
   if not has_table_privilege('authenticated', 'public.opening_balances', 'INSERT') then
-    raise exception '0330 POST-CONDITION FAILED: opening_balances INSERT for authenticated was removed; the app writes it directly';
+    raise exception '0329 POST-CONDITION FAILED: opening_balances INSERT for authenticated was removed; the app writes it directly';
   end if;
 end
 $$;

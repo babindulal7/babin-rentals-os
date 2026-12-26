@@ -737,7 +737,7 @@ export function SmartEquipmentPanel({
                           flexDirection: 'column',
                           gap: 8,
                           opacity: isSelected ? 1 : 0.6,
-                          transition: 'all var(--dur-fast) ease-in-out',
+                          transition: 'all 0.15s ease-in-out',
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>

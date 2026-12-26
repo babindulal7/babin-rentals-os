@@ -99,7 +99,7 @@ const TAB_CONFIG: Record<TabKey, { icon: IconName; subtitle: string }> = {
   },
   texts: {
     icon: 'file',
-    subtitle: 'Email and document texts',
+    subtitle: 'Email and document texts (B20)',
   },
 }
 

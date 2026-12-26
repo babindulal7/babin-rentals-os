@@ -640,7 +640,7 @@ export const CHIP_MEANS: Record<ChipKey, string> = {
   Completed: 'bookings at the Closed stage',
   Overdue: 'bookings out now, past their return time, never actually returned',
   'Payment Due': 'nothing — this chip has no query behind it',
-  Cancelled: 'cancelled bookings, which are retained rather than deleted',
+  Cancelled: 'cancelled bookings, which are retained rather than deleted (Law 3)',
   Custom: 'bookings picking up inside the chosen range',
 }
 
@@ -1296,7 +1296,7 @@ export function rentalDetailGroups(row: RentalListRow, gctx: GateContext): Intel
       // accident. Same "Not available" convention `equipmentIntel.ts` uses.
       {
         label: 'Rental total / outstanding',
-        value: 'Not on the list row — both are the Financial Engine’s figures and live on the booking.',
+        value: 'Not on the list row — both are the Financial Engine’s figures and live on the booking (Law 1).',
       },
     ]
     groups.push({ title: 'Money', fields: money })
@@ -1312,7 +1312,7 @@ export function rentalDetailGroups(row: RentalListRow, gctx: GateContext): Intel
           // and the canceller are columns on `bookings` (0002:41-42) that
           // `listBookings` does not select, so they are named as absent rather
           // than guessed.
-          value: 'Cancelled and retained. The reason and who cancelled are not selected by this list query.',
+          value: 'Cancelled and retained (Law 3). The reason and who cancelled are not selected by this list query.',
         },
       ],
     })

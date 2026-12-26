@@ -191,10 +191,11 @@ export function MaintenanceJobDetail({
     setError(null)
 
     try {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(activeId)
       const { data: mRec, error: mError } = await supabase
         .from('maintenance_records_v')
         .select('*')
-        .or(`id.eq.${activeId},record_no.eq.${activeId}`)
+        .eq(isUuid ? 'id' : 'record_no', activeId)
         .maybeSingle()
 
       if (mError) throw new Error(mError.message)
@@ -660,7 +661,7 @@ export function MaintenanceJobDetail({
 
       {/* Linked Damage Finding Card (if linked) */}
       {jobData.damageFinding && (
-        <Card title="Linked Damage Finding">
+        <Card title="Linked Damage Finding (D4)">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
               <span className="identifier" style={{ fontSize: 'var(--t-th)', color: 'var(--muted)' }}>

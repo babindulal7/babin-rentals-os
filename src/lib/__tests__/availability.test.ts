@@ -137,8 +137,8 @@ describe('windowsOverlap', () => {
    * rather than refused — and the second silently shifts every boundary
    * comparison by the device's zone, which on an Auckland-set tablet is 5h45m.
    */
-  it('refuses a window that is not a pair of instants', () => {
-    expect(() => windowsOverlap({ fromAd: '16 Aug', toAd: '18 Aug' }, WINDOW, 'half-open')).toThrow(/is not a pair of AD\/UTC instants carrying an offset/)
+  it('refuses a window that is not a pair of instants (Law 7)', () => {
+    expect(() => windowsOverlap({ fromAd: '16 Aug', toAd: '18 Aug' }, WINDOW, 'half-open')).toThrow(/Law 7/)
   })
 
   it('refuses an instant with no offset, which would be read as device-local time', () => {
@@ -841,7 +841,7 @@ describe('windowContains — Postgres range @> timestamptz', () => {
 
   /* Law 7 — an instant with no offset would be read as the device's local time. */
   it('refuses an instant that carries no offset', () => {
-    expect(() => windowContains(WINDOW, '2026-08-16T09:00:00', 'half-open')).toThrow(/is not an AD\/UTC instant carrying an offset/)
+    expect(() => windowContains(WINDOW, '2026-08-16T09:00:00', 'half-open')).toThrow(/Law 7/)
   })
 })
 

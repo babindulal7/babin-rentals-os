@@ -45,7 +45,9 @@ Deno.serve(async (req: Request) => {
     const body: Record<string, unknown> = parsedBody && typeof parsedBody === 'object' && !Array.isArray(parsedBody)
       ? parsedBody as Record<string, unknown>
       : {}
-    const token = body.token || new URL(req.url).searchParams.get('token')
+    // O-81 (SEC-P4, 22 Dec 2026): accept the token from the JSON body only,
+    // never from query strings where it would leak into logs and browser history.
+    const token = body.token
     const action = body.action || (req.method === 'GET' ? 'get_job' : 'get_job')
 
     if (!token || typeof token !== 'string') {

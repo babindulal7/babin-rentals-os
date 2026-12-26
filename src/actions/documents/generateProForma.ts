@@ -55,7 +55,7 @@ export const generateProFormaConfig: ActionConfig<GenerateProFormaInput, Generat
   execute: async (input, ctx: ActionContext) => {
     // Law 6: strictly forbidden to money-blind roles
     if (!canViewMoney(ctx.role)) {
-      throw new Error('Only financial staff may generate a pro forma invoice.')
+      throw new Error('Only financial staff may generate a pro forma invoice (Law 6 money-blindness).')
     }
 
     const bRef = input.bookingId.trim()

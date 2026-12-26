@@ -473,7 +473,7 @@ const PaymentLinkContent: React.FC<{ token: string }> = ({ token }) => {
                 justifyContent: 'center',
                 gap: 8,
                 boxShadow: '0 4px 14px rgba(99, 102, 241, 0.4)',
-                transition: 'opacity var(--dur-fast) ease',
+                transition: 'opacity 0.15s ease',
               }}
             >
               <Icon name="card" size={18} />

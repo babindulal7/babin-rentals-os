@@ -25,8 +25,8 @@ const GOOD = {
 
 describe('approverFor — the Rs 25,000 boundary', () => {
   it('sends anything below the threshold to a Manager', () => {
-    expect(approverFor(rupees(0))).toBe('Manager')
-    expect(approverFor(rupees(24999))).toBe('Manager')
+    expect(approverFor(rupees(0), 'standard')).toBe('Manager')
+    expect(approverFor(rupees(24999), 'standard')).toBe('Manager')
   })
 
   it('sends exactly the threshold to the Owner — the boundary is inclusive at the top', () => {
@@ -68,8 +68,8 @@ describe('validateDamageReport — the photo is the point', () => {
   })
 
   it('carries the approver so the form can name them before submit', () => {
-    expect(validateDamageReport({ ...GOOD, chargePaisa: rupees(8000) }).approver).toBe('Manager')
-    expect(validateDamageReport({ ...GOOD, chargePaisa: rupees(90000) }).approver).toBe('Owner')
+    expect(validateDamageReport({ ...GOOD, chargePaisa: rupees(8000) }, 'standard').approver).toBe('Manager')
+    expect(validateDamageReport({ ...GOOD, chargePaisa: rupees(90000) }, 'standard').approver).toBe('Owner')
   })
 })
 

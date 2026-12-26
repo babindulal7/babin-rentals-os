@@ -6,11 +6,22 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BookingStatus } from '../../../lib/workflow'
 import BookingOperationsMenu from '../BookingOperationsMenu'
 import { OperationsWorkspaceProvider } from '../../operations/OperationsWorkspaceContext'
+import type { OperationsShellProps } from '../../operations/OperationsShell'
 
 vi.mock('../PackingWorkspace', () => ({ default: () => <div>Packing workspace body</div> }))
 vi.mock('../HandoverWorkspace', () => ({ default: () => <div>Handover workspace body</div> }))
 vi.mock('../ReturnWorkspace', () => ({ default: () => <div>Return workspace body</div> }))
 vi.mock('../ResetWorkspace', () => ({ default: () => <div>Reset workspace body</div> }))
+// This test covers menu selection and provider wiring. OperationsShell has its
+// own backend-backed acceptance suite; keep its lazy import out of this test.
+vi.mock('../../operations/OperationsShell', () => ({
+  default: ({ bookingNo, onClose }: Pick<OperationsShellProps, 'bookingNo' | 'onClose'>) => (
+    <div role="dialog">
+      <h2>Operations · {bookingNo}</h2>
+      <button type="button" aria-label="Close" onClick={onClose}>Close</button>
+    </div>
+  ),
+}))
 
 let currentRole: string | null = 'Owner'
 let mockViewport: 'desktop' | 'phone' = 'desktop'

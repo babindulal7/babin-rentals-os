@@ -67,7 +67,7 @@ export function ManagerApprovalRoutingCard() {
             }}
           >
             <Icon name={routing === 'owner_only' ? 'lock' : 'check'} size={12} fill />
-            {routing === 'owner_only' ? 'Owner Only' : 'Standard Ladder'}
+            {routing === 'owner_only' ? 'Owner Only (R-22.1)' : 'Standard Ladder'}
           </span>
         </div>
       }
@@ -97,7 +97,7 @@ export function ManagerApprovalRoutingCard() {
               cursor: isAuthorized ? 'pointer' : 'not-allowed',
               textAlign: 'left',
               minHeight: 56,
-              transition: 'all var(--dur-fast) ease',
+              transition: 'all 0.15s ease',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%' }}>
@@ -142,7 +142,7 @@ export function ManagerApprovalRoutingCard() {
               cursor: isAuthorized ? 'pointer' : 'not-allowed',
               textAlign: 'left',
               minHeight: 56,
-              transition: 'all var(--dur-fast) ease',
+              transition: 'all 0.15s ease',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%' }}>

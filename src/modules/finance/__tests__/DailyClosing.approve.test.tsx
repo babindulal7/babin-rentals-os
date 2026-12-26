@@ -42,6 +42,8 @@ const FIGURES: ClosingFigures = {
     total: rs(2000),
   },
   receivablesTotal: rs(0),
+  receivablesInvoiceCount: 0,
+  clientsOwingCount: 0,
   depositsHeld: rs(0),
   dayBoundaryNote: 'Movement counts use the operational day.',
 }

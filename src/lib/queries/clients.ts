@@ -548,7 +548,7 @@ export async function sumDepositsHeld(): Promise<DepositsHeld> {
 
   if (withheld > 0) {
     throw new Error(
-      `Deposits held cannot be read: ${withheld} of ${read} directory rows returned no deposit figure — this session may not view money.`,
+      `Deposits held cannot be read: ${withheld} of ${read} directory rows returned no deposit figure — this session may not view money (Law 6).`,
     )
   }
   if (expected !== null && read !== expected) {

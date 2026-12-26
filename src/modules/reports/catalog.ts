@@ -145,7 +145,7 @@ export const PROJECTIONS: Readonly<Record<ProjectionKey, Projection>> = {
     columns: ['Period', 'Cash in', 'Cash out', 'Net'],
     series: 'Net cash',
     formula:
-      'Net = Σ cashIn − Σ cashOut, per bucket. Deposits are excluded from every line: they are client money held in trust.',
+      'Net = Σ cashIn − Σ cashOut, per bucket. Deposits are excluded from every line: they are client money held in trust (Law 5).',
     source: 'data/pulse.ts — LEDGER cashIn / cashOut, via figuresFor(from, to)',
   },
   utilization: {
@@ -277,7 +277,7 @@ export const REPORTS: readonly CatalogReport[] = [
     group: '02',
     route: null,
     projection: null,
-    needs: `${NEEDS_QUERY} Cancellation is a terminal transition, so the rows are there; the fee-tier decision that would price them is not yet made.`,
+    needs: `${NEEDS_QUERY} Cancellation is a terminal transition (Law 3), so the rows are there; the fee-tier ruling that would price them is not (PLAN.md §4).`,
   },
 
   /* ── 03 Equipment · 5 ────────────────────────────────────────────────── */
@@ -388,7 +388,7 @@ export const REPORTS: readonly CatalogReport[] = [
        are kept in the sentence so a reader looking for "Outstanding" in group
        05 finds where it went rather than assuming it was cut. */
     needs:
-      'Outstanding and Receivables are the same figure — they are shown once here — and it has no ruled recompute for `invoices.outstanding_amount`, with reversals not flowing back into `paid_amount`. A figure here is one the database cannot defend.',
+      'Outstanding and Receivables are the same figure — rulings §11.3 collapsed them here — and it has no ruled recompute for `invoices.outstanding_amount`, with reversals not flowing back into `paid_amount` (PLAN.md §4.17). A figure here is one the database cannot defend.',
   },
   {
     key: 'payables',
@@ -475,7 +475,7 @@ export const REPORTS: readonly CatalogReport[] = [
     group: '09',
     route: null,
     projection: null,
-    needs: 'Timesheets are deferred, not cancelled, so there is no shift record to report on.',
+    needs: 'Timesheets are deferred, not cancelled (PLAN.md §4.12), so there is no shift record to report on.',
   },
 
   /* ── 10 Management · 4 ───────────────────────────────────────────────── */

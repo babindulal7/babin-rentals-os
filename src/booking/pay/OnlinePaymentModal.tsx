@@ -254,7 +254,7 @@ export const OnlinePaymentModal: React.FC<OnlinePaymentModalProps> = ({
                       fontWeight: isSelected ? 700 : 500,
                       cursor: loading || verifying ? 'not-allowed' : 'pointer',
                       fontSize: '0.88rem',
-                      transition: 'all var(--dur-fast) ease',
+                      transition: 'all 0.15s ease',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',

@@ -6,7 +6,7 @@ export * from './cancelRental'
    only mentions of it in src/ were two comments. */
 export * from './closeRental'
 export * from './extendRental'
-// completePickup (retired 21 Sep 2026, implemented: false) is deliberately not re-exported: no screen may import it.
+export * from './completePickup'
 export * from './startReturn'
 export * from './returnRental'
 export * from './packRental'

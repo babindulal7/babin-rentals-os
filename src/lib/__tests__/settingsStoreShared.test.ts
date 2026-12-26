@@ -69,10 +69,10 @@ describe('server-read keys follow the server default once hydrated', () => {
     expect(getSetting('operationalDayStart')).toBe('06:00')
   })
 
-  it('approval routing defaults on when the database has no row', () => {
+  it('approval routing defaults to standard (off) when the database has no row', () => {
     writeSettings({ managerApprovalsToOwner: 'false' })
     applyRemoteSettings([])
-    expect(getSetting('managerApprovalsToOwner')).toBe('true')
+    expect(getSetting('managerApprovalsToOwner')).toBe('false')
   })
 
   it('reads a boolean database value as its select option', () => {

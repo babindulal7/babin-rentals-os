@@ -1,5 +1,5 @@
 import { IS_MOCK, supabase } from '../supabase'
-import type { ListFilters } from './listQuery'
+import { sanitiseSearchTerm, type ListFilters } from './listQuery'
 import type { ListQueryResult } from './useList'
 import type { Database } from '../../types/supabase'
 import type { SystemRole } from '../../types/database'
@@ -252,8 +252,10 @@ export async function listDocuments(filters?: ListFilters): Promise<ListQueryRes
       .order('created_at', { ascending: false })
 
     if (filters?.search && filters.search.trim().length > 0) {
-      const term = filters.search.trim()
-      query = query.or(`document_no.ilike.%${term}%,document_type.ilike.%${term}%`)
+      const term = sanitiseSearchTerm(filters.search)
+      if (term) {
+        query = query.or(`document_no.ilike.%${term}%,document_type.ilike.%${term}%`)
+      }
     }
 
     if (filters?.chips?.booking_id?.[0]) {
@@ -290,7 +292,7 @@ export async function listDocuments(filters?: ListFilters): Promise<ListQueryRes
               id,
               storage_path,
               original_filename,
-              file_size_bytes
+              file_size_bytes:size_bytes
             )
           `)
           .eq('booking_id', bId)
