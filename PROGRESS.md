@@ -38,6 +38,41 @@ Next session starts with: the Standard CI result on the pushed SHA, then the PR 
 
 # Progress Log
 
+## 2026-12-25 — DB-READINESS-01 — Database Backup & Recovery
+
+### Did
+1. **Verified production & staging identities (Phase A):** Confirmed `sxguwvgoserhdolewibb` (`babindulal7's Project`, PG 17.6) as authoritative production and `klhmsrunqrdxjudyhnkm` (`babin-staging`, PG 17.11) as staging; verified `pg_dump`/`psql` 17.12, `supabase` 2.114.0, and `SUPABASE_DB_URL` connectivity.
+2. **Verified existing backup (Phase B):** Confirmed all 3 copies of `production_backup_2026-12-12T19-47-03-117Z.sql` (`25,781,202` bytes, SHA-256 `2E811A8E86EB25E2E5F0504FA9FB90F5F8D4D899C1E7CEA3D4DC97B2D08903D0`) unchanged.
+3. **Created fresh production backup (Phase C):** Ran `pg_dump` (custom + plain) and `pg_dumpall --roles-only` in `247.9s`; encrypted with AES-256 + Windows DPAPI (`CurrentUser`); stored dual copies on `D:\BabinDatabaseBackups\production\2026-12-24T22-51-38Z\` and `C:\Users\use\db-dumps-preserve-20261225\BabinDatabaseBackups\production\2026-12-24T22-51-38Z\`.
+4. **Executed isolated restore drill & reconciliation (Phases D & E):** Restored `production_backup_2026-12-24T22-51-38Z.dump` into local PG17 `babin_restore_drill_20261225` in `15.93s`. Reconciled `187/187` public tables, `328/328` functions, `5/5` `auth.users`, `5/5` `storage.buckets`, `7/7` `storage.objects`, `0/0` `clients`/`bookings`/`payments`.
+5. **Configured automated backup system (Phase F) & deliverables:** Created `D:\BabinDatabaseBackups\scripts\babin-db-backup.ps1`, registered `BabinRentals-DB-Backup-6H` in Windows Task Scheduler (`Ready`), and wrote all 7 deliverables in `docs/db-readiness/`.
+
+### Ruled
+- Owner confirmed `sxguwvgoserhdolewibb` as authoritative production and approved closure of `DB-READINESS-01`.
+
+### Verified
+- `pg_restore` isolated drill: `15.93s`, exit code `1` (162 non-fatal errors from missing `supabase_vault` extension and `anon`/`authenticated` roles on vanilla PG17).
+- `npm run lint:progress` on this entry.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 130 / 130 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 330 files · check:pglite 330/330 applied, 0 failed (recorded 2026-12-23T14:17:41.310Z). Suite: PASS — 9229/9229 passed, 0 failed (recorded 2026-12-23T14:17:18.539Z); source fingerprint matches.
+Coverage suite: PASS — 9229/9229 passed, 0 failed (recorded 2026-12-23T14:17:18.539Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-23T14:21:00.704Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+- **DB-READINESS-01:** Closed.
+- **Next session:** Proceed with release activities as directed by owner.
+
 ## 2026-12-23 — Required check renamed to "Standard CI" (`integrate/release-rc-20261221`)
 
 ### Did
