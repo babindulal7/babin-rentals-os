@@ -1,3 +1,41 @@
+## 2026-12-26 — PR #690: L17 user immutability split by owner decision (`claude/staff-profiles-20261222`)
+
+### Did
+1. L17 in `scripts/e2e-lifecycle.mjs` is now two independent checks. L17-A: browser writes to `users` (primary_role, is_active, branch_id, id) are refused by the column permission (SQLSTATE 42501) for every role, with the target row and its audit trail unchanged. L17-B: `set_staff_role` refuses each unauthorized caller with its own gate, the Owner's change is audited and reversed in a `finally`, and the role ceiling (`gate.users.role_ceiling`) is kept on the server path.
+2. Owner decision (24 Dec 2026, P0): protected staff-profile changes go only through authorized server-side functions; direct browser writes to protected columns stay denied; no role-ceiling weakening.
+3. Earlier on this branch: the migration moved 0329 to 0332 (main uses 0329), the view and trigger grants were closed, and an own-name grant was restored for Owner and Admin with an explicit refusal for other rows (SEC-04).
+
+### Ruled
+- Owner, 24 Dec 2026: protected staff-profile changes use authorized server-side functions only.
+
+### Verified
+- Negative control: granting `primary_role` directly to `authenticated` makes L17 fail ("the database ACCEPTED a direct write"). Reverted before the commit.
+- `npm run check:lifecycle`: 130/130 green, 0 known-red, 0 failed.
+- `npm run check:pglite`: 331/331 applied, 0 failed.
+- The 18 gates on `9412a4cfb`: all PASS (exit 0), run once in the background.
+- Not run in this session: PostgreSQL 17 authorization tests on this branch; CI on the pushed SHA.
+
+### Completion
+| Dimension | Counts | Now | Δ |
+|---|---|---|---|
+| Backend | actions implemented / total | 119 / 119 (100%) | +0 |
+| Real data | DB-only · mixed · seed · none / 74 | 60 · 0 · 0 · 14 |  |
+| DB enforcement | gates in Postgres / 9 | 9 / 9 (100%) | +0 |
+| Permissions | capabilities mapped / declared | 90 / 90 (100%) | +0 |
+| Lifecycle | steps green / total | 130 / 130 (100%) | +0 |
+| Overall | structural mean of five | ≈ 96% | — |
+Migrations 331 files · check:pglite 331/331 applied, 0 failed (recorded 2026-12-24T23:22:34.132Z). Suite: PASS — 9239/9239 passed, 0 failed (recorded 2026-12-24T23:22:03.673Z); source fingerprint matches.
+Coverage suite: PASS — 9239/9239 passed, 0 failed (recorded 2026-12-24T23:22:03.673Z); source fingerprint matches.
+Gates read from .lifecycle-result.json, written 2026-12-24T23:27:28.422Z.
+Counted by `npm run completion`, not typed.
+Structural coverage only. Functional, hosted, integration and device acceptance: NOT VERIFIED by this counter.
+
+### Remaining
+**Features to build (0 counted this session).**
+**Bugs to fix (0 new; the open items are the Standard CI result on the pushed SHA, and PostgreSQL 17 authorization tests for this branch).**
+**Rulings open (1):** PR #689's backend security hardening: main's `0329` (93 lines) or this branch's `0330` (104 lines), and its number.
+Next session starts with: the Standard CI result on the pushed SHA, then the PR #689 ruling.
+
 # Progress Log
 
 ## 2026-12-25 — DB-READINESS-01 — Database Backup & Recovery

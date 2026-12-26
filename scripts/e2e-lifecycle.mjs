@@ -1544,16 +1544,82 @@ const STEPS = [
         )
       })
 
-      // 5. Admin assigning Owner or Admin role is refused by role ceiling (gate.users.role_ceiling)
-      await as('Admin', async () => {
-        await refuses(
-          'Admin setting role to Admin',
-          "update users set primary_role = 'Admin' where id = $1",
-          [U.Coordinator],
-          /gate\.users\.role_ceiling/,
-        )
+      // L17-A — direct browser writes to users are denied, and nothing changes. Owner decision, 24 Dec 2026:
+      // protected staff-profile columns are changed only by the authorized server-side functions. The refusal must
+      // be the database's permission error (SQLSTATE 42501) on users, with the target's row and audit trail unchanged.
+      const target = U.Coordinator
+      const rowOf = (id) => asOwnerOfTheDatabase(async () => (await q('select primary_role::text as role, is_active, branch_id, full_name from users where id = $1', [id])).rows[0])
+      const auditOfUsers = (id = target) => asOwnerOfTheDatabase(async () => (await q("select count(*)::int as n from audit_events where table_name = 'users' and record_id = $1", [id])).rows[0].n)
+      const deniedDirectly = async (what, role, text, params) => {
+        const before = await rowOf(target)
+        const auditBefore = await auditOfUsers()
+        let error = null
+        await as(role, async () => { try { await q(text, params) } catch (e) { error = e } })
+        if (error === null) throw new Refused(`${what}: the database ACCEPTED a direct write to users. It must not.`)
+        if (error.code !== '42501' || !/permission denied for table users/.test(String(error.message))) {
+          throw new Refused(`${what}: refused, but not by the column permission (code ${error.code}): ${String(error.message).split('\n')[0]}`)
+        }
+        const after = await rowOf(target)
+        if (JSON.stringify(after) !== JSON.stringify(before)) throw new Refused(`${what}: the target row changed`)
+        if ((await auditOfUsers()) !== auditBefore) throw new Refused(`${what}: an audit row was written for a refused write`)
+      }
+      for (const role of ['Owner', 'Admin', 'Manager', 'Coordinator', 'Warehouse', 'Accounts', 'Technician', 'Driver']) {
+        await deniedDirectly(`${role} direct role change`, role, "update users set primary_role = 'Accounts' where id = $1", [target])
+      }
+      await deniedDirectly('Admin direct promotion to Owner', 'Admin', "update users set primary_role = 'Owner' where id = $1", [target])
+      await deniedDirectly('Coordinator self-promotion', 'Coordinator', "update users set primary_role = 'Manager' where id = $1", [U.Coordinator])
+      await deniedDirectly('Admin direct is_active change', 'Admin', 'update users set is_active = false where id = $1', [target])
+      await deniedDirectly('Admin direct branch change', 'Admin', 'update users set branch_id = null where id = $1', [target])
+      await deniedDirectly('Manager direct change to own identity', 'Manager', 'update users set id = gen_random_uuid() where id = $1', [U.Manager])
+
+      // L17-B — the authorized server-side function is the only route to a role change, and the Owner's ceiling
+      // holds on it. set_staff_role is Owner-only; each refusal must name that gate, not a generic error.
+      const roleGate = /Only the Owner may assign a staff role/
+      const refusedRole = async (what, role, id, to) => {
+        const before = await rowOf(id)
+        let message = null
+        await as(role, async () => { try { await q('select set_staff_role($1, $2)', [id, to]) } catch (e) { message = String(e.message) } })
+        if (message === null) throw new Refused(`${what}: the function ACCEPTED it. It must not.`)
+        if (!roleGate.test(message)) throw new Refused(`${what}: refused, but by the wrong thing — ${message.split('\n')[0]}`)
+        if (JSON.stringify(await rowOf(id)) !== JSON.stringify(before)) throw new Refused(`${what}: the target row changed`)
+      }
+      await refusedRole('Admin assigns a role', 'Admin', U.Coordinator, 'Manager')
+      await refusedRole('Admin assigns Owner', 'Admin', U.Coordinator, 'Owner')
+      await refusedRole('Manager escalates', 'Manager', U.Coordinator, 'Admin')
+      await refusedRole('Coordinator promotes self', 'Coordinator', U.Coordinator, 'Owner')
+      await refusedRole('Admin promotes self', 'Admin', U.Admin, 'Owner')
+      await refusedRole('Warehouse promotes self', 'Warehouse', U.Warehouse, 'Manager')
+      await refusedRole('Driver promotes self', 'Driver', U.Driver, 'Technician')
+
+      // The Owner's authorized path succeeds, writes an audit row, and the change is reversed afterwards.
+      await asOwnerOfTheDatabase(async () => {
+        const auditBefore = await auditOfUsers(U.Technician)
+        try {
+          await as('Owner', () => q('select set_staff_role($1, $2)', [U.Technician, 'Driver']))
+          assertEq((await rowOf(U.Technician)).role, 'Driver', 'Owner changed a technician to driver through the function')
+          assert((await auditOfUsers(U.Technician)) > auditBefore, 'the Owner role change wrote an audit row')
+        } finally {
+          await as('Owner', () => q('select set_staff_role($1, $2)', [U.Technician, 'Technician']))
+          assertEq((await rowOf(U.Technician)).role, 'Technician', 'the Owner change was reversed')
+        }
       })
 
+      // The role ceiling itself (gate.users.role_ceiling) is kept on the server path: a trusted session that is an
+      // Admin may not write Owner or Admin on a row, whichever route reaches the trigger.
+      await asOwnerOfTheDatabase(async () => {
+        await q("select set_config('app.current_user_id', $1, false)", [U.Admin])
+        try {
+          await refuses(
+            'Admin setting role to Admin on the server path',
+            "update users set primary_role = 'Admin' where id = $1",
+            [U.Coordinator],
+            /gate\.users\.role_ceiling/,
+          )
+        } finally {
+          await q("select set_config('app.current_user_id', '', false)")
+        }
+        assertEq((await rowOf(U.Coordinator)).role, 'Coordinator', 'the target is unchanged after the ceiling refusal')
+      })
       // 6. Deleting from users is refused (gate.users.immutable)
       await asOwnerOfTheDatabase(async () => {
         await refuses(
