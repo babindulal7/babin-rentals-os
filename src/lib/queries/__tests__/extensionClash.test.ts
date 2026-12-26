@@ -195,6 +195,8 @@ describe('checkExtensionClash (P0 Issue #171 fail-closed verification)', () => {
       expect(result.status).toBe('clash')
       expect(result.clashes).toHaveLength(1)
       expect(result.clashes[0]!.conflictingBookingNo).toBe('BK-101')
+      // The decision RPC casts this to uuid; the display number must not replace it.
+      expect(result.clashes[0]!.conflictingBookingId).toBe('b-upcoming-101')
       expect(result.clashes[0]!.detail).toContain('Sub-rent or alternative item required (T3-13)')
     })
 
@@ -234,6 +236,27 @@ describe('checkExtensionClash (P0 Issue #171 fail-closed verification)', () => {
       expect(result.hasClash).toBe(true)
       expect(result.status).toBe('clash')
       expect(result.clashes[0]!.lineDescription).toContain('HDMI Cable 10m capacity exceeded')
+    })
+
+    it('counts bookings on different days once, not added together', async () => {
+      db.state.products = [{ id: 'p-stand', name: 'C-Stand', total_quantity: 10 }]
+      const hold = (id: string, booking_id: string, qty: number, period?: string) => ({ id, asset_id: null, product_id: 'p-stand', booking_id, qty, period, released_at: null })
+      db.state.reservations = [
+        hold('r-1', 'b-current', 5),
+        hold('r-2', 'b-2', 3, '[2105-06-03 04:00:00+00,2105-06-04 04:00:00+00)'),
+        hold('r-3', 'b-3', 3, '[2105-06-04 04:00:00+00,2105-06-05 04:00:00+00)'),
+      ]
+      expect((await checkExtensionClash('b-current', '2105-06-03T04:00:00Z', '2105-06-05T04:00:00Z')).hasClash).toBe(false)
+      db.state.reservations[2]!['period'] = '[2105-06-03 10:00:00+00,2105-06-05 04:00:00+00)'
+      expect((await checkExtensionClash('b-current', '2105-06-03T04:00:00Z', '2105-06-05T04:00:00Z')).hasClash).toBe(true)
+    })
+
+    it('lets a rental with only services and sub-rentals extend: they hold no stock', async () => {
+      db.state.bookingLines = [
+        { id: 'l-1', product_id: null, line_type: 'Service', booking_id: 'b-current' },
+        { id: 'l-2', product_id: 'p-1', line_type: 'Sub-rental', booking_id: 'b-current' },
+      ]
+      expect((await checkExtensionClash('b-current', '2105-06-03T04:00:00Z', '2105-06-05T04:00:00Z')).status).toBe('clean')
     })
   })
 })

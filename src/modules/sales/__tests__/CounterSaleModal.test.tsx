@@ -26,7 +26,17 @@ const mockProducts = [
     unit_sale_price: 500.0,
     total_quantity: 5,
   },
+  {
+    id: 'cccccccc-dddd-4eee-8fff-111111111111',
+    name: 'Lens Tissue Pack',
+    asset_code: 'EQ-TISSUE',
+    unit_sale_price: 105.0,
+    total_quantity: 8,
+  },
 ]
+
+let uuidSeq = 0
+const nextUuid = () => `99999999-9999-4999-8999-${String(++uuidSeq).padStart(12, '0')}`
 
 const rpcSpy = vi.fn().mockResolvedValue({
   data: {
@@ -54,7 +64,7 @@ vi.mock('../../../lib/supabase', () => ({
     }),
     rpc: (...args: unknown[]) => rpcSpy(...args),
   },
-  newClientUuid: () => '99999999-9999-4999-8999-999999999999',
+  newClientUuid: () => nextUuid(),
 }))
 
 import { CounterSaleModal } from '../CounterSaleModal'
@@ -192,5 +202,57 @@ describe('CounterSaleModal', () => {
         bookingNo: 'B-901',
       })
     )
+  })
+
+  async function renderOpen(isOpen: boolean, userRole: 'Coordinator' | 'Warehouse' = 'Warehouse') {
+    await act(async () => {
+      root.render(
+        <CounterSaleModal isOpen={isOpen} onClose={vi.fn()} userId="aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" userRole={userRole} />
+      )
+    })
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+  }
+  const button = (label: string) =>
+    Array.from(container.querySelectorAll('button')).find((b) => (b.getAttribute('aria-label') ?? b.textContent ?? '').includes(label)) as HTMLButtonElement
+  async function sell(productName: string) {
+    await act(async () => { button(`Add or increase quantity of ${productName}`).click() })
+    await act(async () => { button('Complete Counter Sale').click() })
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+  }
+  const sentKeys = () => rpcSpy.mock.calls.map((call) => (call[1] as { p_payload: { client_uuid: string } }).p_payload.client_uuid)
+
+  it('a second sale after closing and reopening gets its own idempotency key', async () => {
+    await renderOpen(true)
+    await sell('AA Rechargeable Batteries 4-Pack')
+    await renderOpen(false)
+    await renderOpen(true)
+    await sell('Pro Gaffer Tape Black')
+
+    const keys = sentKeys()
+    expect(keys).toHaveLength(2)
+    // Before the fix both sales carried the key minted at mount, so the RPC
+    // returned the first sale for the second and sold nothing.
+    expect(keys[0]).not.toBe(keys[1])
+  })
+
+  it('a retry of the same cart after a failed response keeps its key', async () => {
+    rpcSpy.mockRejectedValueOnce(new Error('network dropped'))
+    await renderOpen(true)
+    await sell('AA Rechargeable Batteries 4-Pack')
+    expect(container.textContent).toContain('network dropped')
+    await act(async () => { button('Complete Counter Sale').click() })
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+
+    const keys = sentKeys()
+    expect(keys).toHaveLength(2)
+    expect(keys[0]).toBe(keys[1])
+  })
+
+  it('shows the total the invoice will bill, with VAT rounded to the whole rupee', async () => {
+    await renderOpen(true, 'Coordinator')
+    await act(async () => { button('Add or increase quantity of Lens Tissue Pack').click() })
+    // Rs 105 + VAT 13.65, rounded to Rs 14 as recalculate_invoice_totals does = Rs 119.
+    expect(container.textContent).toMatch(/Total:\s*Rs\.?\s*119(\.00)?\b/)
+    expect(container.textContent).not.toContain('118.65')
   })
 })

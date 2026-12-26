@@ -88,7 +88,7 @@ export function getRoleTaskDesk(role: SystemRole): 'floor' | 'desk' | 'finance' 
  */
 export function getRoleHomeRoute(role?: SystemRole): string {
   if (!role) return '/login'
-  if (role === 'Client') return '/clients'
+  if (role === 'Client') return '/rentals'
   if (role === 'Driver') return '/operations'
   return '/today'
 }
@@ -216,7 +216,6 @@ export type ManagerApprovalRouting = 'standard' | 'owner_only'
  *   4. The unified approvals inbox (T5-10).
  *
  * When routing is 'owner_only' (R-22.1), only Owner may decide; Manager and Admin are excluded.
- * RULING 2026-12-23: the default is 'standard'. Owner-only applies only when the Owner has chosen it.
  */
 export function canDecideManagerApproval(role: SystemRole, routing: ManagerApprovalRouting = 'standard'): boolean {
   if (routing === 'owner_only') {
@@ -360,6 +359,12 @@ export function canEditServicePlan(role: SystemRole): boolean {
   return role === 'Owner' || role === 'Admin' || role === 'Manager'
 }
 
+// RULING 2026-12-23 (R-1223.6, O-111): clearing a failed equipment check is Owner, Admin or Manager, as clear_failed_equipment_check (0366);
+// revert = remove this function, its case in core.ts and the button in AssetDetail.
+export function canClearFailedCheck(role: SystemRole): boolean {
+  return role === 'Owner' || role === 'Admin' || role === 'Manager'
+}
+
 /**
  * T2-17 — editable per-unit identity and shelf coordinates.
  * Mirrors product_units_update (0018): Owner, Admin, Manager, Warehouse.
@@ -391,7 +396,7 @@ export function canAdjustStock(role: SystemRole): boolean {
  * Mirrors `bookings_insert` / `booking_lines_all` / `clients_update` (live,
  * 16 Aug 2026) — the same array `BOOKING_DESK` was named for.
  *
- * Covers `rental.create`, `rental.draft`, `rental.cancel`, `rental.extend`,
+ * Covers `rental.create`, `rental.draft`, `rental.extend`,
  * `client.update`, `inventory.reserve`, `document.create` and
  * `subrental.create`. The last has no table of its own: a sub-rental is a
  * `booking_lines` row with `line_type = 'Sub-rental'`, carrying `supplier_id`,
@@ -402,6 +407,17 @@ export function canAdjustStock(role: SystemRole): boolean {
  */
 export function canWriteBookingDesk(role: SystemRole): boolean {
   return BOOKING_DESK.has(role)
+}
+
+/**
+ * `rental.cancel`. RULING 2026-12-23 (R-1223.1): floor staff may cancel an approved booking.
+ *
+ * Mirrors the roles `cancel_booking` admits (20261223150000). The function also decides the stage and the branch: the
+ * desk cancels a quote or a booking, Warehouse and Technician only a booking at Booked in their own branch, and from
+ * Packed on only Manager and above. Revert = `canWriteBookingDesk(role)`.
+ */
+export function canCancelRental(role: SystemRole): boolean {
+  return BOOKING_DESK.has(role) || role === 'Technician'
 }
 
 /**
@@ -475,8 +491,20 @@ export function canWriteSharedTriage(role: SystemRole): boolean {
  * submitting, cancelling, and the Ordered/Received procurement legwork after a
  * decision — through `purchase_requests_all`, which 0069 does not touch.
  */
-export function canApprovePurchase(role: SystemRole): boolean {
-  return role === 'Owner' || role === 'Manager'
+/**
+ * RULING 2026-12-25 (DEC-UAT2-4): Manager approves < NPR 50,000 (5,000,000 paisa);
+ * Owner approves >= NPR 50,000 (and any NULL/unknown amount); Admin and all other
+ * roles are unauthorized.
+ */
+export const PURCHASE_OWNER_THRESHOLD_RUPEES = 50_000
+
+export function canApprovePurchase(role: SystemRole, amountRupees?: number | null): boolean {
+  if (role === 'Owner') return true
+  if (role === 'Manager') {
+    if (amountRupees === undefined) return true
+    return amountRupees !== null && Number.isFinite(amountRupees) && amountRupees < PURCHASE_OWNER_THRESHOLD_RUPEES
+  }
+  return false
 }
 
 /**
@@ -726,17 +754,23 @@ export function canPerformOp(role: SystemRole, op: OperationName): boolean {
   }
 }
 
-/** Check if role can record payments or security deposits */
+/** Check if role can record payments or security deposits (R-1225.1 / DEC-UAT2-1: 5 roles, matching 0018:50-55) */
 export function canRecordPayment(role: SystemRole, isOnline: boolean = true): boolean {
   if (!isOnline) return false // Money action blocked offline
-  return role === 'Owner' || role === 'Coordinator' || role === 'Accounts'
+  return (
+    role === 'Owner' ||
+    role === 'Admin' ||
+    role === 'Manager' ||
+    role === 'Coordinator' ||
+    role === 'Accounts'
+  )
 }
 
 /**
- * Check if role can release or apply security deposits.
- * R-1220.5 (O-86 / ADM-5 / OS-035): deposit release has no approved figure configured,
- * so it is Owner-only until the owner sets approval limits.
- * Matches `deposit_movements_insert` RLS in migration 0330.
+ * Check if role can release a security deposit.
+ * RC-19.5 (22 Dec 2026), R-1220.5 (O-86, ADM-5): an approval type with no approved figure is Owner-only
+ * until the owner sets one, and deposit release is one of those types. Owner only. The database enforces
+ * the same rule (migration 0333, deposit_release_owner_only). Recording a received deposit is not affected.
  */
 export function canReleaseDeposit(role: SystemRole, isOnline: boolean = true): boolean {
   if (!isOnline) return false // Money action blocked offline
@@ -744,14 +778,21 @@ export function canReleaseDeposit(role: SystemRole, isOnline: boolean = true): b
 }
 
 /**
- * Payment corrections / refunds move money out.
- * R-1220.5 (O-86 / ADM-5 / OS-035): refund amount has no approved figure configured,
- * so it is Owner-only until the owner sets approval limits.
- * Matches `payment_reversals_insert` RLS and `record_online_payment_refund` RPC in migration 0330.
+ * Payment reversal execution is Owner-only (R-1220.5 / RC-21), matching the
+ * `payment_reversals_insert` RLS policy (0362).
  */
 export function canReversePayment(role: SystemRole, isOnline: boolean = true): boolean {
   if (!isOnline) return false
   return role === 'Owner'
+}
+
+/**
+ * Managers and Admins may request a payment reversal with a mandatory reason
+ * via `request_payment_reversal` (0362); execution remains Owner-only.
+ */
+export function canRequestPaymentReversal(role: SystemRole, isOnline: boolean = true): boolean {
+  if (!isOnline) return false
+  return role === 'Owner' || role === 'Admin' || role === 'Manager'
 }
 
 /**
@@ -841,6 +882,7 @@ export function canApproveDamage(role: SystemRole, requiredApprover: 'Manager' |
  * TODO(decision): whether the typed approver field should be replaced by the
  * session's own identity, or kept as a second countersignature alongside it.
  */
+// RULING 2026-12-23: standard routing by default; owner_only routing (explicit 'true') limits waivers to Owner.
 export function canApproveLateFeeWaiver(
   role: SystemRole,
   routing: ManagerApprovalRouting = 'standard',
@@ -850,8 +892,25 @@ export function canApproveLateFeeWaiver(
 }
 
 /** Check if role can manage users and system configuration */
+// RULING 2026-12-22 (R-1222.20): only the Owner switches actions off (0355); offline is refused.
+export function canSwitchPermissions(role: SystemRole, isOnline: boolean = true): boolean {
+  return isOnline && role === 'Owner'
+}
+
 export function canManageSettings(role: SystemRole): boolean {
   return role === 'Owner'
+}
+
+/** RULING 2026-12-25 (DEC-UAT2-5): Only operationalDayStart (B26) and rentalIntelligenceEnabled (R-1219.5) are Admin-writable. */
+export const ADMIN_WRITABLE_SETTING_KEYS: ReadonlySet<string> = new Set([
+  'operationalDayStart',
+  'rentalIntelligenceEnabled',
+])
+
+export function canEditSettingKey(role: SystemRole, key: string): boolean {
+  if (role === 'Owner') return true
+  if (role === 'Admin') return ADMIN_WRITABLE_SETTING_KEYS.has(key)
+  return false
 }
 
 /**
@@ -1266,21 +1325,7 @@ export function canImportPricingStructures(role: SystemRole): boolean {
  * Every role opens on its own tasks; this path is where the role lands or defaults.
  */
 export function getRoleHomePath(role: SystemRole): string {
-  switch (role) {
-    case 'Warehouse':
-    case 'Technician':
-    case 'Coordinator':
-    case 'Accounts':
-    case 'Manager':
-    case 'Owner':
-    case 'Admin':
-    case 'Driver':
-      return '/today'
-    case 'Client':
-      return '/rentals'
-    default:
-      return '/today'
-  }
+  return getRoleHomeRoute(role)
 }
 
 

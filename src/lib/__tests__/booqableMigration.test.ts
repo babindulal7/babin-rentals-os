@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { auditMigration, SOURCE_TABS, migrationDatasetLabel, migrationSourceFileHint } from '../booqableMigration'
+import { auditMigration, ORDER_MONEY_NOT_COMPARED, SOURCE_TABS, migrationDatasetLabel, migrationSourceFileHint } from '../booqableMigration'
 import systemSource from '../../modules/settings/sections/System.tsx?raw'
 import sharedSource from '../../modules/settings/sections/shared.tsx?raw'
 import workspaceSource from '../../modules/settings/sections/BooqableMigrationControl.tsx?raw'
@@ -39,6 +39,17 @@ describe('read-only Booqable migration preview', () => {
     expect(report.activeOrders).toBe(1)
     expect(report.exactHoldMatches).toBe(1)
     expect(report.exceptions.some(e => e.severity === 'blocker')).toBe(false)
+  })
+  it('O-109: the screen always says that order money was not compared, field by field', () => {
+    for (const field of ['item lines', 'discount', 'taxable amount', 'tax', 'grand total', 'paid', 'due', 'deposit']) expect(ORDER_MONEY_NOT_COMPARED).toContain(field)
+    expect(workspaceSource).toContain('Order money: not verified.</strong> {ORDER_MONEY_NOT_COMPARED}')
+  })
+  it('BOOQABLE-7: reads the entity name the product import writes, so an imported product is mapped, not invalid', () => {
+    const t = target(); t.refs[0]!.entity = 'products'
+    const r = auditMigration(source(), JSON.stringify(t), now)
+    expect(r.exceptions.some(e => e.code === 'INVALID_MAPPING')).toBe(false)
+    expect(r.matching.Equipment_Catalog?.mapped).toBe(1)
+    expect(r.exactHoldMatches).toBe(1)
   })
   it('never treats name candidates as verified product holds', () => {
     const t = target(); t.refs = []

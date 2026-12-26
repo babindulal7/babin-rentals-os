@@ -181,6 +181,29 @@ describe('rentalMoreActionsRegistry — Specification Matrix & Capabilities', ()
       expect(cancelGroup?.destructive).toBe(true)
     })
 
+    it.each(['Warehouse', 'Technician'] as const)('lets %s cancel a confirmed rental, and nothing earlier or later (R-1223.1)', (userRole) => {
+      const cancelAt = (stage: string) =>
+        evaluateRentalSecondaryActions({ booking: { ...baseBooking, stage }, userRole, selectedCount: 1, canViewMoney: false })
+          .find((g) => g.id === 'cancel')
+      expect(cancelAt('Booked')?.disabled).toBe(false)
+      expect(cancelAt('Quote')?.disabled).toBe(true)
+      expect(cancelAt('Quote')?.disabledReason).toContain('once it is confirmed')
+      expect(cancelAt('Packed')?.disabled).toBe(true)
+      expect(cancelAt('On Rent')?.disabled).toBe(true)
+    })
+
+    it.each(['Accounts', 'Driver', 'Client'] as const)('never lets %s cancel', (userRole) => {
+      const cancel = evaluateRentalSecondaryActions({ booking: { ...baseBooking, stage: 'Booked' }, userRole, selectedCount: 1, canViewMoney: false })
+        .find((g) => g.id === 'cancel')
+      expect(cancel?.disabled).toBe(true)
+    })
+
+    it('still lets the desk cancel a quote', () => {
+      const cancel = evaluateRentalSecondaryActions({ booking: { ...baseBooking, stage: 'Quote' }, userRole: 'Coordinator', selectedCount: 1, canViewMoney: true })
+        .find((g) => g.id === 'cancel')
+      expect(cancel?.disabled).toBe(false)
+    })
+
     it('requires Manager or above to cancel a Packed rental', () => {
       const packedBooking = { ...baseBooking, stage: 'Packed' }
       const opsGroups = evaluateRentalSecondaryActions({

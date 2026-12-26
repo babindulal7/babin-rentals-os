@@ -1,20 +1,30 @@
 import React, { useEffect, useState } from 'react'
-import { useSearchParams, useParams, Link } from 'react-router-dom'
+import { useLocation, Link } from 'react-router-dom'
 import { fetchPaymentLinkDetails, type PaymentLinkDetails } from './payApi'
 import { OnlinePaymentModal } from './OnlinePaymentModal'
+import { readPaymentTokenFromFragment, hasLegacyQueryToken } from './paymentLinkToken'
 import { formatMoney, type Paisa } from '../../lib/money'
+import { advanceRuleLabel } from '../../lib/pricingPipeline'
 import Icon from '../../components/ui/Icon'
 
 export const PaymentLinkPage: React.FC = () => {
-  const [searchParams] = useSearchParams()
-  const { token: pathToken } = useParams<{ token?: string }>()
-  const token = searchParams.get('token') || pathToken || ''
+  const { hash, pathname, search } = useLocation()
+  // RULING 2026-12-21 (RC-16, R-1221.10): the token is read from the URL fragment only. A fragment is
+  // never sent to a server, so it stays out of host and proxy logs and Referer headers. A token in the
+  // query string or the path is ignored; a link that still carries one is reported as out of date.
+  const token = readPaymentTokenFromFragment(hash)
+  const legacyLink = hasLegacyQueryToken(search)
+  useEffect(() => {
+    // Take the token out of the address bar and history once it has been read. The router is not
+    // told, so this does not remount the page or lose the token already held in this render.
+    if (hash || legacyLink) window.history.replaceState(window.history.state, '', pathname)
+  }, [hash, legacyLink, pathname])
   // Settlement, receipt amount and checkout state belong to exactly one token.
   // Remount before rendering a different link, including a missing token.
-  return <PaymentLinkContent key={token} token={token} />
+  return <PaymentLinkContent key={token} token={token} legacyLink={legacyLink} />
 }
 
-const PaymentLinkContent: React.FC<{ token: string }> = ({ token }) => {
+const PaymentLinkContent: React.FC<{ token: string; legacyLink: boolean }> = ({ token, legacyLink }) => {
   const isMock = import.meta.env.VITE_DATA_SOURCE === 'mock'
 
   const [loading, setLoading] = useState(true)
@@ -34,7 +44,9 @@ const PaymentLinkContent: React.FC<{ token: string }> = ({ token }) => {
     let isMounted = true
     if (!token) {
       setLoading(false)
-      setError('Missing payment link token. Please check the URL provided by Babin Rentals.')
+      setError(legacyLink
+        ? 'This payment link is out of date. Ask Babin Rentals for a new payment link.'
+        : 'Missing payment link token. Please check the URL provided by Babin Rentals.')
       return
     }
 
@@ -66,7 +78,7 @@ const PaymentLinkContent: React.FC<{ token: string }> = ({ token }) => {
     return () => {
       isMounted = false
     }
-  }, [token])
+  }, [token, legacyLink])
 
   const formatDate = (iso?: string) => {
     if (!iso) return '—'
@@ -343,7 +355,7 @@ const PaymentLinkContent: React.FC<{ token: string }> = ({ token }) => {
               </div>
             </div>
 
-            {/* Payment Option Toggle (50% Advance vs 100% Full) */}
+            {/* Payment Option Toggle (tiered advance vs 100% full) */}
             {hasOptions && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <button
@@ -364,7 +376,9 @@ const PaymentLinkContent: React.FC<{ token: string }> = ({ token }) => {
                     gap: 2,
                   }}
                 >
-                  <span>50% Advance Deposit</span>
+                  {/* RULING 2026-12-22 (W65, built): the server's tiered advance, not a fixed 50%. An
+                      advance is not a deposit: deposits are a separate liability (Law). */}
+                  <span>Advance payment ({advanceRuleLabel(details.total_amount_paisa as Paisa, details.advance_due_paisa as Paisa)})</span>
                   <span style={{ fontSize: '0.75rem', opacity: 0.8 }}>Hold Reservation</span>
                 </button>
                 <button

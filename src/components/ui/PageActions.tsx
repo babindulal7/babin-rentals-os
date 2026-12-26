@@ -101,7 +101,6 @@ export function extractValidActions(children: ReactNode): ReactNode[] {
 interface ActionsOverflowMenuProps {
   actions: ReactNode[]
   overflowItems?: OverflowMenuItem[] | undefined
-  customOverflowNode?: ReactNode | undefined
   ariaLabel?: string | undefined
   style?: CSSProperties | undefined
 }
@@ -113,7 +112,6 @@ interface ActionsOverflowMenuProps {
 export function ActionsOverflowMenu({
   actions,
   overflowItems,
-  customOverflowNode,
   ariaLabel = 'More actions',
   style,
 }: ActionsOverflowMenuProps) {
@@ -336,12 +334,6 @@ export function ActionsOverflowMenu({
               {it.label}
             </button>
           ))}
-
-          {customOverflowNode && (
-            <div role="none" onClick={() => closeMenu(false)}>
-              {customOverflowNode}
-            </div>
-          )}
         </div>, document.body
       )}
     </span>
@@ -407,11 +399,14 @@ export function PageActions({
       ))}
 
       {hasExcessSecondary ? (
-        <ActionsOverflowMenu
-          actions={excessSecondary}
-          overflowItems={isOverflowArray ? (overflow as OverflowMenuItem[]) : undefined}
-          customOverflowNode={!isOverflowArray && overflow ? (overflow as ReactNode) : undefined}
-        />
+        <>
+          <ActionsOverflowMenu
+            actions={excessSecondary}
+            overflowItems={isOverflowArray ? (overflow as OverflowMenuItem[]) : undefined}
+          />
+          {/* A custom node owns its popup; nested in this menu it closed itself (AUD-007). */}
+          {!isOverflowArray && overflow ? (overflow as ReactNode) : null}
+        </>
       ) : isOverflowArray ? (
         <OverflowMenu items={overflow as OverflowMenuItem[]} />
       ) : overflow ? (

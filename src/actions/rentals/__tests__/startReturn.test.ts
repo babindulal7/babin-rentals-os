@@ -94,7 +94,7 @@ vi.mock('../../../lib/supabase', () => ({
 vi.mock('../../../lib/dataAccess', () => ({
   idempotentInsert: async (table: string, row: Record<string, unknown>, options?: unknown) => {
     db.state.insertCalls.push({ table, row, options });
-    return { id: (row.client_uuid as string) || 'generated-session-id', ...row };
+    return { data: { id: 'stored-session-id', ...row }, error: null };
   },
   generateClientUuid: () => 'mocked-start-return-uuid',
 }));
@@ -145,7 +145,9 @@ describe('startReturn', () => {
       expect(db.state.insertCalls).toHaveLength(1);
       const insert = db.state.insertCalls[0]!;
       expect(insert.table).toBe('operation_sessions');
-      expect(insert.options).toEqual({ returnRow: false });
+      expect(insert.options).toEqual({ returningColumns: 'id' });
+      // The stored row's id, not the retry key: the return screen opens this session.
+      expect(result.sessionId).toBe('stored-session-id');
       expect(insert.row).toMatchObject({
         client_uuid: 'action-uuid-return-1',
         booking_id: '11111111-1111-4111-8111-111111111111',

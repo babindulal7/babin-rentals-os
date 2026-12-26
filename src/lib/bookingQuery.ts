@@ -935,11 +935,13 @@ export interface CanonicalBundleIntegrity {
  * post-condition asserts 23 of them), so every name below is checkable against
  * `create table booking_lines` as well as against the view.
  */
+// The client is read through `clients_v`: `pan_vat` is withheld on the base table (0300, 0324) and one
+// withheld column refuses the whole booking, so no quotation PDF could be made (AUD-001, 23 Dec 2026).
 const COLUMNS =
   'id, booking_no, client_id, project, stage, pickup_at, return_at, actual_return_at, ' +
   'delivery_type, pickup_location, return_location, quote_expires_at, ' +
   'cancelled_at, cancellation_reason, closed_at, version, created_at, ' +
-  'clients ( id, client_code, name, phone, email, pan_vat, type_parent, status ), ' +
+  'clients:clients_v ( id, client_code, name, phone, email, pan_vat, type_parent, status ), ' +
   'booking_lines_v ( ' +
   'id, line_type, parent_line_id, description, qty, days, rate, discount_amount, ' +
   'is_included, service_basis, sort_order, voided_at, ' +

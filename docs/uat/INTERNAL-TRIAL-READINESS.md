@@ -43,7 +43,7 @@ All UAT preparation artifacts for the **December 31, 2026 internal trial** are c
 | **G-RC24-1** | Verified **RC24** commit SHA posted with green `Standard CI` / `npm run gates` (`18/18` PASS on exact SHA) | Release / CI | `WAITING ON RC24` |
 | **G-RC24-2** | RC24 deployed to staging review URL (or confirmed local build targeting `klhmsrunqrdxjudyhnkm`) | Release / Owner | `WAITING ON RC24` |
 | **G-RC24-3** | Staging DB migration reconciliation completed (backup first per `N-5`, apply approved sequence through `0331`, reload PostgREST schema cache) | Owner | `PENDING` |
-| **G-RC24-4** | Hosted Supabase Auth password minimum updated to **8 characters** (with complexity class b) in dashboard — `config.toml` only governs local stack | Owner | `PENDING` |
+| **G-RC24-4** | Hosted Supabase Auth password minimum updated to **8 characters** (with 4 classes `lower_upper_letters_digits_symbols`, no periodic expiry, per `DEC-UAT2-8` / `R-1225.8` / `supabase/config.toml`, superseding `DOC-OD-12`) in dashboard — `config.toml` only governs local stack | Owner | `PENDING` |
 | **G-RC24-5** | Edge Function `ALLOWED_ORIGINS` secret configured and `client-unsubscribe` deployed before frontend (`R-1220.8`, `R-1220.10`) | Owner | `PENDING` |
 | **G-RC24-6** | All 9 synthetic staging role accounts provisioned (`uat-<role>@babinrentals.test`) + synthetic `SYN-*` dataset loaded | Owner / UAT Lead | `PENDING` |
 | **G-RC24-7** | Current open Booqable holds refreshed (`T9-02`) before real parallel-run bookings start on Dec 31 | Owner / Desk | `PENDING` |

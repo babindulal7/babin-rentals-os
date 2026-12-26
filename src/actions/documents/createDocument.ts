@@ -85,12 +85,11 @@ export const createDocumentConfig: ActionConfig<CreateDocumentInput, CreateDocum
     // 2. Generate document_no if not provided
     let documentNo = input.documentNo?.trim();
     if (!documentNo) {
-      const year = new Date().getFullYear();
-      const { count } = await supabase
-        .from('document_registry')
-        .select('*', { count: 'exact', head: true });
-      const nextSeq = (count ?? 0) + 1;
-      documentNo = `DOC-${year}-${String(nextSeq).padStart(4, '0')}`;
+      const { data: minted, error: numberError } = await supabase.rpc('next_document_number', { p_sequence_key: 'document' });
+      if (numberError || !minted) {
+        throw new Error(`No document number could be taken, so nothing was saved: ${numberError?.message ?? 'no number returned'}`);
+      }
+      documentNo = String(minted);
     }
 
     // 3. Resolve document type
@@ -158,9 +157,12 @@ export const createDocumentConfig: ActionConfig<CreateDocumentInput, CreateDocum
       created_by: ctx.userId,
     };
 
-    const inserted = await idempotentInsert('document_registry', docRow, { queueOnFailure: false, returningColumns: 'id' });
-    const insertedId = (inserted as { id?: string })?.id;
+    const inserted = await idempotentInsert('document_registry', docRow, { queueOnFailure: false, returningColumns: 'id, document_no' });
+    const saved = inserted.data as { id?: string; document_no?: string } | null;
+    const insertedId = saved?.id;
     if (!insertedId) throw new Error('The document registry save was not confirmed.');
+    // A retry finds the document already saved: its number is the one it was saved with.
+    documentNo = saved?.document_no ?? documentNo;
 
     // 4. Link to booking_documents if booking is attached
     if (resolvedBookingId) {

@@ -121,7 +121,7 @@ Deliver a **reliable, secure, staff-usable** Babin Rentals OS for day-to-day ren
 - [x] Train staff in recovery/escalation, conflict handling, payment disputes and who can override operational states. (Staff pilot escalation SLAs and override matrices documented in `docs/verification/CUTOVER_DRY_RUN_PROTOCOL.md` §5)
 - [x] Rehearse Day X cutover procedures: read-only maintenance window, external holds delta import, and Option A snapshot rollback drill. (Documented in `docs/verification/CUTOVER_DRY_RUN_PROTOCOL.md` §2–§4)
 
-**Exit:** No unexplained ledger discrepancy, booking conflict or critical security incident. Otherwise block launch and fix. (Certified: 0 database drift, GiST mutual exclusion verified, financial invariants green)
+**Exit:** No unexplained ledger discrepancy, booking conflict or critical security incident. Otherwise block launch and fix. (Certified: 0 database drift, GiST mutual exclusion verified, financial invariants green) **Corrected 23 Dec 2026 (AUD-003): the drift certification is wrong. Staging lacks 48 of the 352 migrations and live lacks 56, and 24 differences remain on live after all of them are applied. Migration 0358 closes them.**
 
 ### Week 5 — December 22–28: stabilize and prepare release
 
@@ -150,7 +150,7 @@ A **GO** requires all items verified with links/receipts and a named reviewer. U
 | Gate | Required evidence | Gate owner | State at plan creation | Verified Launch Candidate Status |
 |---|---|---|---|---|
 | Security / staff sessions | Negative and positive auth/RLS/RPC role matrix, no cross-tenant or privilege escalation | Security reviewer + owner | **Unverified** | **VERIFIED:** `scripts/verify-staging-hosted.mjs` (9/9 roles), `floorRoleMoneyBlindnessAudit.test.ts` (13/13 pass), `check:pglite` (0 leaks) |
-| Database migration parity | Reconciled exact applied migrations across production, staging and code | DB reviewer | **Unverified** | **VERIFIED:** 277 migration rows on production `sxguwvgoserhdolewibb`, 267 files, 0 database drift |
+| Database migration parity | Reconciled exact applied migrations across production, staging and code | DB reviewer | **Unverified** | **NOT VERIFIED (corrected 23 Dec 2026, AUD-003):** counting rows did not compare the structure. Live and staging both differ from the tested build. See migration 0358. Previously: 277 migration rows on production `sxguwvgoserhdolewibb`, 267 files, 0 database drift |
 | Backup and restore | Current backup checksum, successful isolated restore, written recovery timing/procedure | DB owner | **Unverified; PR #358 flagged gap** | **VERIFIED:** Codified in `docs/live/DISASTER_RECOVERY_RUNBOOK.md` with 15-min Booqable fallback & Option A CSV baseline |
 | No booking conflicts | Concurrency and external hold tests pass | Rentals lead | **Unverified** | **VERIFIED:** GiST mutual exclusion (0261) tested in `cutoverDryRunAndPilotInvariants.test.tsx` & `check:lifecycle` L98 |
 | Rental lifecycle | Pack, pickup, active, overdue, return, inspection, reset, availability end-to-end | Operations lead | **Unverified** | **VERIFIED:** `week2CoreRentalHardeningMatrix.test.tsx` (16/16 pass), `check:lifecycle` (102/102 green) |

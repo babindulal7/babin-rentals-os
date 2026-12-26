@@ -549,6 +549,16 @@ describe('15 Oct header rule — the stage action, Operations and ONE More, at e
     expect(container.querySelector('li[aria-current="step"]')?.textContent).toContain('Booked')
   })
 
+  it.each([['Coordinator', true], ['Warehouse', false]])('offers Extend rental to the desk roles only: %s', async (as, offered) => {
+    await mount(1280, as as string)
+    const more = allButtons().find((b) => b.getAttribute('aria-label') === 'More booking actions')
+    await act(async () => {
+      more?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    const items = [...document.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent?.trim() ?? '')
+    expect(items.includes('Extend rental')).toBe(offered)
+  })
+
   it('keeps every moved action one menu away, with one Cancel', async () => {
     await mount(1280)
     const more = allButtons().find((b) => b.getAttribute('aria-label') === 'More booking actions')

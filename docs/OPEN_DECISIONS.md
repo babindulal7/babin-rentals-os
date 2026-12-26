@@ -1,5 +1,26 @@
 # Babin Rentals OS — Open Decisions Register
 
+## 25 December 2026 — UAT-02 Consolidated Approved Owner Decisions (12/12 APPROVED — Local RC25 Verified, Hosted Staging Pending)
+
+**Record:** [`RULINGS-2026-12-25.md`](../RULINGS-2026-12-25.md) (`R-1225.1`–`R-1225.12`) and [`docs/uat/UAT-02-APPROVED-OWNER-DECISIONS.md`](uat/UAT-02-APPROVED-OWNER-DECISIONS.md). Existing stricter controls remain on hosted environments until staging migration acceptance and verification pass. Production remains **HOLD**.
+
+- **`DEC-UAT2-1` (A):** `payment.record` = Owner · Admin · Manager · Coordinator · Accounts (does not grant reversal/release).
+- **`DEC-UAT2-2` (A):** Preserve `R-06` soft handover gate (warning + named reason + audit; zero money to floor).
+- **`DEC-UAT2-3` (B):** Delegated per-tx limits for payment reversal & deposit release — Owner Unlimited, Admin `50,000`, Manager `25,000`, Accounts `10,000`, Coordinator `5,000` (NPR, inclusive); no self-approval (incl. Owner). Implemented locally in RC25 (`0382`/`0384`/`0388`); **hosted stays Owner-only until verified**.
+- **`DEC-UAT2-4` (A):** `purchase.approve` Manager `< NPR 50,000` (`5,000,000` paisa), Owner `≥ NPR 50,000`, Admin excluded, sole-active-Owner purchase self-approval preserved (`0380`; not reversals/deposits).
+- **`DEC-UAT2-5` (A):** Per-key `set_setting()` authorization (`0381`); Admin limited to `operationalDayStart` & `rentalIntelligenceEnabled`; sensitive/unclassified keys fail closed to Owner-only.
+- **`DEC-UAT2-6` (A+A):** `audit_settings_update` Owner-only (`Accounts` stays excluded from audit viewing, `R-1212.14`) + DB-enforced `approved_by` actor identity & server timestamps (`0381`).
+- **`DEC-UAT2-7` (A):** Block direct `security_deposits` balance edits; enforce via authorized workflows honoring `DEC-UAT2-3` (`0384`/`0388`; **hosted stays Owner-only until verified**).
+- **`DEC-UAT2-8` (Approved):** **8 chars**, upper+lower+digit+symbol, **no periodic expiry**, 5 failed attempts → 30-min server-enforced lockout (`supabase/config.toml` reconciled to `8`, superseding `DOC-OD-12`'s 12-char min; `auth-login-gate` implemented locally; hosted Auth & GoTrue closure separately controlled).
+- **`DEC-UAT2-9` (B):** Canonical landing routes — Staff `/today`, `Driver` `/operations`, `Client` `/rentals`.
+- **`DEC-UAT2-10` (A):** Conditional staging migration authorization (13 prerequisites; exact reconciled manifest only; no production).
+- **`O-87` (A):** Cancellation fee billed on existing Draft invoice (`"Cancellation fee"` line + VAT); advance reconciled; issued invoices immutable (`0385`).
+- **`O-88` (A):** Universal server-side pricing engine in Postgres matching `pricingStructures.ts`; zero money leak to floor roles (`0386`/`0387`).
+
+## 22 December 2026 — Purchase approval: lowering the price first (ANSWERED 22 Dec: Owner only, O-98)
+
+**O-98 (PUR-1) — may a Manager lower an open purchase request below Rs 50,000 and then approve it?** Migration 0334 refuses this when both changes are in one write. In two writes it still works: a Manager may price an open request, and the audit log records both changes. Options: (a) leave it and rely on the audit log; (b) once a request has been priced at Rs 50,000 or more, only the Owner may lower it or approve it. ⭐ (b), the stricter reading (B-1). ANSWERED 22 Dec: (b), see `RULINGS-2026-12-22-purchase.md`. Built in 0334. Numbered O-98 because O-89 to O-97 are used on PR #687.
+
 ## 19 December 2026 — Rental Intelligence pilot after the #666 revert (ANSWERED 19 Dec: O-73 to O-76)
 
 **O-73 (RI-3) — should the Today "Fleet Intelligence" entry come back?** ANSWERED 19 Dec: left out (option a, R-1219.7). PR #666 added a "Fleet Intelligence" item to the Today overflow menu, gated like the booking item. The revert removed it, and the gate PR (R-1219.4) does not restore it. Options: (a) leave it out until the booking-menu pilot has been used; (b) restore it with the same gate, as #666 had it. Today: left out. The registry alias "fleet intelligence" was removed with the gate; it returns with the entry.
@@ -17,9 +38,7 @@ Renumbered on 20 Dec 2026 from O-73 to O-77: those numbers are PR 668's question
 
 Source: the backend security patch (`RULINGS-2026-12-20-backend-security.md`). Nothing below is decided by this entry. Each item keeps the default shown until Babin answers.
 
-**O-78 (SEC-P1) — Password complexity class. ANSWERED 22 Dec: (b) lower and upper case, digits and symbols.** The minimum length is 12 (`supabase/config.toml`; `docs/PERMISSIONS.md` Security row: "password policy (12 chars, 5 attempts, 30-min lockout)"). The complexity class is left empty because two sources differ: audit SEC-08 option A (letters and digits) and `System.tsx:272` (lower and upper case, digits and symbols). The 90-day expiry and the 5-attempt, 30-minute lockout are not configured anywhere and need app or SQL work. Options: (a) letters and digits; (b) lower and upper case, digits and symbols. ⭐ (b), the stricter reading (B-1), once the password generator is checked to emit symbols.
-
-**RULING 2026-12-23 (Babin, in chat):** the minimum password length is **8 characters**. This supersedes the 12 in the 22 Dec answer above. The complexity class (b) is unchanged. `supabase/config.toml` and `scripts` tests now say 8. The hosted Supabase projects take this value in the dashboard and must be changed there by Babin.
+**O-78 (SEC-P1) — Password complexity class. SUPERSEDED 25 Dec 2026 by `DEC-UAT2-8` (`R-1225.8`, `RULINGS-2026-12-25.md`): minimum 8 characters, uppercase + lowercase + digits + symbols, no periodic expiry, 5 failed attempts → 30-minute server-enforced lockout (supersedes `DOC-OD-12`'s 24 Dec 2026 12-character minimum and `R-1222.19`). Config: `supabase/config.toml` `minimum_password_length = 8`, `password_requirements = "lower_upper_letters_digits_symbols"`. Hosted Supabase Auth setting: Owner changes it in the dashboard (HOLD; not changed here).** Earlier history follows. RE-CLOSED 24 Dec 2026 by OWNER DECISION (strong password policy approved): uppercase letters, lowercase letters, digits and symbols. The minimum length recorded at this entry (8) is SUPERSEDED by DOC-OD-12 (approved, RC24-06, 24 Dec 2026): minimum 12 characters. The 5-attempt and 30-minute lockout are unchanged. Supersedes R-1222.19 (letters and digits) below. Config: `supabase/config.toml` `password_requirements = "lower_upper_letters_digits_symbols"`. Hosted Supabase Auth setting: Owner changes it in the dashboard (HOLD; not changed here).** Earlier history follows. CLOSED 22 Dec by R-1222.19 (Babin's RC-20 answer, the newest): 8 characters with a letter and a number, plus the 30-minute lockout before public launch. This supersedes the (b) answer below and the 12-character minimum.** Earlier text: ANSWERED 22 Dec: (b) lower and upper case, digits and symbols. The minimum length is 12 (`supabase/config.toml`; `docs/PERMISSIONS.md` Security row: "password policy (12 chars, 5 attempts, 30-min lockout)"). The complexity class is left empty because two sources differ: audit SEC-08 option A (letters and digits) and `System.tsx:272` (lower and upper case, digits and symbols). The 90-day expiry and the 5-attempt, 30-minute lockout are not configured anywhere and need app or SQL work. Options: (a) letters and digits; (b) lower and upper case, digits and symbols. ⭐ (b), the stricter reading (B-1), once the password generator is checked to emit symbols.
 
 **O-79 (SEC-P2) — Where does the unsubscribe link point? ANSWERED 22 Dec: (a) `/unsubscribe`, which calls `client-unsubscribe`.** The public page `/unsubscribe` (`src/App.tsx:188`) calls `client-unsubscribe`, which returns JSON. No email carries a working link yet: `queue_offer_campaign` generates the raw token and discards it (`0224:429-430`), so any link producer needs a new migration. Options: (a) ⭐ the link goes to `/unsubscribe`, which calls `client-unsubscribe`; (b) the link goes straight to `client-unsubscribe`, and the reader sees JSON. Also open: an RFC 8058 one-click POST with a form body is refused today (`client-unsubscribe` accepts a JSON body or a `?token=` query).
 
@@ -69,8 +88,8 @@ Context: OS-03 compared the app's price engine (`calculatePricingPipeline`) with
   - ANSWERED 20 Dec 2026: option (a), per RULINGS-2026-12-20.md.
 - **O-72 (SEC-2) — who may record a client's ID document.** W10 says Warehouse sees no ID documents; the database and `recordIdDocument` let every staff role except Driver record one (the number shows masked to Warehouse and Technician). Options: (a) booking desk and Manager+ only (Owner, Admin, Manager, Coordinator); (b) keep the floor able to record one at the counter, masked as today. ⭐ (a), the stricter reading (B-1). Nothing changes until Babin answers.
   - ANSWERED 20 Dec 2026: option (a), per RULINGS-2026-12-20.md.
-- **O-87 (MR-1) — the cancellation fee is worked out but never billed.** Option A (2 Nov) sets the tiers and R-24.8 (24 Nov) makes the fee a taxable service at 13% VAT, but `cancelRental` only writes the fee into the cancel reason text: no invoice line, no VAT, no ledger row, and any advance stays on the booking. Options: (a) on cancel with a fee, the server voids the Draft invoice's rental lines and adds one "Cancellation fee" service line (VAT at the booking rate), so the Draft carries only the fee and the existing payment and refund steps settle the advance; (b) a separate cancellation-fee invoice; (c) keep it as text for the trial and bill by hand. ⭐ (a): one invoice per rental (R-03), no new document type, and payments stay immutable (Law 4). Nothing changes until Babin answers.
-- **O-88 (MR-2) — a booking made by floor staff ignores tiered prices.** For a money-blind caller `create_booking` prices each line at the product's daily rate × days, because the server has no copy of the pricing-structure engine (`pricingStructures.ts`, 0160/0168). A Coordinator's booking of the same tiered product is quoted by the engine. A 7-day Warehouse booking can therefore cost more, or less with a free pickup or return day rule, than the desk would charge. Options: (a) port the structure engine into the database so every caller gets the same price; (b) refuse, for a money-blind caller, a line whose product has a pricing structure or rules, so the desk books it; (c) let it save and flag the booking for the desk to re-quote before confirming. ⭐ (b) for the trial (small and strict), (a) before launch. Nothing changes until Babin answers.
+- **O-87 (MR-1) — the cancellation fee is worked out but never billed. ANSWERED 25 Dec 2026: Option (a) (`R-1225.11`, implemented locally in `0385_cancellation_fee_billing_o87.sql`).** Option A (2 Nov) sets the tiers and R-24.8 (24 Nov) makes the fee a taxable service at 13% VAT, but `cancelRental` only writes the fee into the cancel reason text: no invoice line, no VAT, no ledger row, and any advance stays on the booking. Options: (a) on cancel with a fee, the server voids the Draft invoice's rental lines and adds one "Cancellation fee" service line (VAT at the booking rate), so the Draft carries only the fee and the existing payment and refund steps settle the advance; (b) a separate cancellation-fee invoice; (c) keep it as text for the trial and bill by hand. ⭐ (a): one invoice per rental (R-03), no new document type, and payments stay immutable (Law 4).
+- **O-88 (MR-2) — a booking made by floor staff ignores tiered prices. ANSWERED 25 Dec 2026: Option (a) (`R-1225.12`, implemented locally in `0386_universal_pricing_engine_o88.sql` + `0387_o88_booking_pricing_integration.sql`).** For a money-blind caller `create_booking` prices each line at the product's daily rate × days, because the server has no copy of the pricing-structure engine (`pricingStructures.ts`, 0160/0168). A Coordinator's booking of the same tiered product is quoted by the engine. A 7-day Warehouse booking can therefore cost more, or less with a free pickup or return day rule, than the desk would charge. Options: (a) port the structure engine into the database so every caller gets the same price; (b) refuse, for a money-blind caller, a line whose product has a pricing structure or rules, so the desk books it; (c) let it save and flag the booking for the desk to re-quote before confirming. Approved: (a) universal server-side pricing engine in Postgres with zero price leakage to money-blind roles.
 
 Late fees are in the same state as the cancellation fee: `LateFeePanel` keeps "applied" only on screen and `late_fee_findings` has no writer, so a late fee reaches the invoice only through a deposit application, which O-66 already covers. Answering O-66 answers late fees too.
 
@@ -749,3 +768,93 @@ The Approvals inbox names six types. Two now save their decision: damage charges
 TODO(decision): should overrides, refunds and write-offs wait in the inbox for an approval before they happen? ⭐ Until ruled, nothing changes: live shows no such items, and deciding one is refused.
 
 (§26 is claimed by PR #655.) Indexed in PLAN §4.2 as AP-1.
+
+## 28. RC-19 release-candidate decisions (22 December 2026) — open
+
+RC-19 repairs the release-blocking database defects found by the RC-13 probe on branch `rc19/security-remediation-20261222`. The questions below are owner decisions the repository cannot settle. Each keeps the branch's current behaviour until ruled. Evidence: `docs/release/RC-19-CANDIDATE-IDENTITY.md`, `RC-19-IDENTITY-PRIVACY.md`, `RC-19-EVIDENCE-SECURITY.md` and `RC-19-FINANCIAL-AUTHORITY.md`.
+
+RC19-1 (**answered 22 Dec, R-1222.17**). Which line is the 31 December trial candidate? **Babin: "Make it the trial line" — the RC-21 candidate, branch `claude/project-thread-5div6q` (PR #691), which carries the integration line, the proposal line, RC-16 (R-1221.x) and RC-19.** RC-17 exists only on Babin's Windows machine and is not on GitHub.
+
+TODO(decision): RC19-2. Are R-1221.x and the unpushed local commit `a379822b2` on the shared integration ref part of the candidate? ⭐ Until ruled: not included. The RC-19 branch already carries RC-16's migration `0330`, imported unchanged.
+
+TODO(decision): RC19-3. May Warehouse read `id_doc_type` and the last four ID digits through `online_profiles_v`? The T7-03 spec allows a masked read. The O-75 ruling says floor roles read no client ID document row, and B-1 (stricter wins) points the same way. ⭐ Until ruled: the masked read stays. Under the stricter reading, these two fields are removed from Warehouse.
+
+TODO(decision): RC19-4. May floor roles (Warehouse, Technician) link evidence only to bookings they are working on ("all staff on the job", PERMISSIONS.md), or to any booking in their branch? ⭐ Until ruled: the branch rule (migration 0332). Job-level linking needs a job-assignment model the schema does not have.
+
+TODO(decision): RC19-5. Should evidence reads be limited by branch, including Driver reads (0049)? ⭐ Until ruled: no read restriction changed. The approved text found does not require one.
+
+TODO(decision): RC19-6. Should online refund amounts be Owner-only under R-1220.5? `record_online_payment_refund` (0260) admits Owner, Admin, Manager and Accounts. ⭐ Until ruled: unchanged; recorded, not applied.
+
+TODO(decision): RC19-7. Should expense approval fall back to Owner-only when no approver is configured? No approver configuration exists in the repository. ⭐ Until ruled: self-approval is refused (0333); no configured-approver rule is built.
+
+TODO(decision): RC19-8. Approval thresholds and branch-level rules for money actions. None is invented (B-5). ⭐ Until ruled: no threshold is set and no branch rule is added. Deposit release is Owner-only under R-1220.5, implemented in 0333 and the application gate.
+
+Indexed in PLAN §4.2 as RC19-1 to RC19-8.
+---
+
+## 29. Damaged quantity stock on a partial return (22 December 2026, O-99) — answered
+
+R-1222.13 (22 Dec) rules that damaged quantity units count as returned and block closing the rental.
+The build stopped because the database has no way to record that damage:
+
+- `damage_findings.unit_id` is NOT NULL (`0003`), so a finding needs a serial unit.
+- `writeDamageFindings` requires a `unitId`.
+- `release_verified_return_holds` (`0177`) counts only Returned stock in Excellent, Good or Fair condition.
+
+O-99 asked three questions. **ANSWERED 22 Dec 2026 by Babin ("Use my three picks"), ruled as R-1222.16:**
+
+1. **How is damage on quantity stock recorded?** (a) A damage finding with no unit, carrying product and quantity (schema change).
+2. **After Close, are damaged units kept out of availability?** (a) Yes, until repaired or written off.
+3. **Who clears it?** (c) Both, chosen per case: repair returns the units to stock, write-off reduces stock.
+
+Built in migration 0345 (`RULINGS-2026-12-22-owner-picks.md` R-1222.16). Indexed in PLAN §4.2 as O-99.
+## 30. Booqable bridge audit, 22 December 2026 (O-89 to O-97, BQB-1 to BQB-9) — O-89 to O-96 answered 22 Dec (R-1222.5); O-97 open
+
+Raised by the read-only bridge audit (`docs/bridge/BRIDGE_2026-12-22_AUDIT_REGISTER.md`). Booqable stays the authority until the cutover. Every default below is **nothing changes**: no balance is rewritten, no record is touched, and the code only reports.
+
+| # | Question | ⭐ Default until ruled |
+|---|---|---|
+| O-89 (BQB-1) | Orders #1674 and #1476 show a due above total minus paid (+Rs 11,200 and +Rs 25,000). Does Booqable's due include a held security deposit or another charge that is not in the order total? Needs the source order's deposit and adjustment fields. | Unexplained. Shown as an exception, due left as Booqable has it. **ANSWERED 22 Dec (R-1222.5): approved. Investigate held deposits on #1674 and #1476; add deposit-field support to the bridge; no client balance changes until verified.** |
+| O-90 (BQB-2) | Seven cancelled orders hold payments (Rs 96,345 in all), and one cancelled order (#713) still shows its full total as due. Is a refund owed, was it made outside Booqable, or is the money kept as a fee? | Listed as exceptions; nothing refunded or written off. **ANSWERED 22 Dec (R-1222.5): investigation only. Reconcile the seven cancelled orders and #713 one by one, #44 first, with transaction evidence and a recommended settlement each. No refund, transfer, waiver or cancellation revenue without Babin.** |
+| O-91 (BQB-3) | Should the outstanding total net overpaid orders against money owed? Today three overpaid orders (Rs 1,516.90) lower the total. | Report both the netted figure and the owed-only figure. **ANSWERED 22 Dec (R-1222.5): approved. Report gross receivables separately from client credits, computed from the data each run, never typed.** |
+| O-92 (BQB-4) | The nightly reconcile now shows a refund as its own negative line and keeps it out of the Payment total, as the app does (FI-03). Confirm. | As built (R-1222.2). **ANSWERED 22 Dec (R-1222.5): approved. Refunds stay separate transaction entries.** |
+| O-93 (BQB-5) | When a Booqable order has two lines of one bulk product, the hold sync now refuses the batch unless the caller sends one summed line. Confirm the caller sums them. | As built (R-1222.1). **ANSWERED 22 Dec (R-1222.5): approved with change. Sum matching bulk lines into one hold while keeping each line ID, period and history, with no double count. 0329 now does this (R-1222.1 amended).** |
+| O-94 (BQB-6) | The bridge workbook notes a client tab that anyone with the link can read. Should that link be closed? This is the owner's action in Google Sheets. | No change by an agent; owner to review. **ANSWERED 22 Dec (R-1222.5): approved. Restrict link sharing, keep authorised staff access. Drive showed the workbooks already owner-only; links and steps for Babin in the privacy doc.** |
+| O-95 (BQB-7) | VAT, TDS and invoice tax stay unverified until Booqable invoice and tax lines are in the bridge. Should the bridge fetch them? | Shown as not verified. Nothing adds 13% to a tax-inclusive amount. **ANSWERED 22 Dec (R-1222.5): approved with change. Fetch and reconcile VAT and TDS now; where Booqable has no TDS, find the accounting source; never estimate a missing tax amount.** |
+| O-96 (BQB-8) | Report labels: the dashboard tile "paid on this week's orders" is lifetime paid on orders created this week, not collections; the missing-client counts (97 and 102) use different filters. Rename the tiles to say so? | Labels unchanged in the live workbook; audit explains both. **ANSWERED 22 Dec (R-1222.5): approved. Rename both tiles to say what they count.** |
+| O-97 (BQB-9) | How old may each bridge dataset be before its status turns STALE (Orders, line items, plannings, Data_Health, the daily office report)? The reference rule needs a number per dataset; the tests use 6 hours for syncs and 26 hours for the daily report as examples only. | No limit set; the bridge shows OK by run, not by age. |
+
+Indexed in PLAN §4.2 as O-89 to O-97.
+
+## 31. Security audit and quantity write-off, 22 December 2026 (O-100 to O-106) — open
+
+Raised by the independent security audit of the RC-19 line (`SECURITY-VERIFICATION-agentB.md`, OD-1 to OD-7) and by the 0345 build. Sixteen defects that needed no decision were fixed in 0346 to 0349. Every default below is **nothing changes**: the system behaves as it does today.
+
+| # | Question | ⭐ Default until ruled |
+|---|---|---|
+| O-100 (OD-1) | May Manager, Coordinator or Accounts post an `Applied` deposit movement (it takes the held balance to zero) with only a reason and no linked case or charge? | Allowed with a reason, as today. |
+| O-101 (OD-2) | May a Manager approve a purchase request under Rs 50,000 that they drafted themselves? | Allowed, as today. T-10 covers expenses only. |
+| O-102 (OD-3) | Does a price rise below Rs 50,000 after approval need a new approval? | No new approval, as today. Crossing Rs 50,000 is refused (0334). |
+| O-103 (OD-4) | Is an approved expense's amount frozen? | Not frozen, as today. |
+| O-104 (OD-6) | `record_crew_payout` takes any TDS rate from 0 to 100 from the caller. Should the rate come from Settings (as the R-1222.15 estimate rates do)? | Caller-supplied, as today. |
+| O-105 (OD-7) | What role should an inactive `users` row resolve to? Today `auth_user_role()` returns Client. 0349 already stops it resolving to a client record. | Client, as today; no client record (0349). |
+| O-106 (0345) | PERMISSIONS §4.4 and §13 F-e say a write-off above ⭐ Rs 25,000 needs the Owner, but this is coded nowhere. Does it apply to quantity write-offs, and on what value (quantity × replacement value)? | Owner, Admin or Manager may write off any amount, matching `adjust_stock` today. |
+
+OD-5 (is a refund amount Owner-only) is the same question as RC19-6 in §28 and is not repeated. Indexed in PLAN §4.2 as O-100 to O-106.
+
+## 32. Independent audit, 23 December 2026 (O-107 to O-114) — O-109 in part, O-112 and O-113 open
+
+Raised by `docs/verification/INDEPENDENT_AUDIT_2026-12-23.md`. Every default is **nothing changes**.
+
+| # | Question | ⭐ Default until ruled |
+|---|---|---|
+| O-107 | Where is a cash deposit recorded? No screen does it today, yet a rental that needs one cannot close. | **ANSWERED 23 Dec 2026 (R-1223.2):** Record Deposit on the booking page. |
+| O-108 | Should cash payments count in Daily Closing without choosing a bank account, and should cash refunds and expenses be subtracted? Workaround: add a bank account named Cash drawer with channel Cash and choose it on each cash payment. | **ANSWERED 23 Dec 2026 (R-1223.5):** cash deposits and refunds count, apart from rental income; the method chosen counts when there is no account. Expenses are still not subtracted: they do not record how they were paid. |
+| O-109 | Booqable during the parallel run: which changes must the nightly list report, may one hold take two units, when does a vanished hold stop blocking, and should a stale feed stop a booking from confirming (R-05.5)? | **PARTLY ANSWERED 23 Dec 2026:** Babin asked for prices, discounts, taxes and totals to be compared. The comparison is built and never says VERIFIED for a figure it could not compare. It needs a Booqable export with order lines, taxable amount, paid, due and deposit. Recommended for the rest: list every change to dates, equipment, client, money or bill status each night; one hold takes one unit; a vanished hold is released only after a complete sync lacks it; refuse to confirm on a stale feed, with an Owner override. Babin sets the age limit. |
+| O-110 | Billing after a bill exists: how are later equipment, a date change, one-off items on an extension and a rental that shrank after payment billed and numbered? Should the VAT register's taxable figure be after discount? | **ANSWERED 23 Dec 2026 (R-1223.3):** an additional bill. Still as today: a rental that shrank after payment, and the VAT register's taxable figure. |
+| O-111 | Who may clear a QC defect, and on which screen? Your 24 October ruling stands: finishing Reset cannot clear it. | **ANSWERED 23 Dec 2026 (R-1223.6):** Owner, Admin or Manager, on the equipment page, with a reason. |
+| O-112 | May staff type an invoice's date, and how far back or forward? | Any date before issue, as today. **Recommended:** the system sets today's date when the bill is numbered and nobody types it, because the number and the date must run in the same order in the VAT register. |
+| O-114 | PERMISSIONS §4.6 says a deposit is refunded only when the rental owes nothing. The app does not enforce it: the Owner can refund while a bill is unpaid. Should it be blocked, and what about correcting a deposit typed wrongly before the return? | **ANSWERED 23 Dec 2026 (R-1223.4):** blocked while the rental owes money, except by the Owner with a written reason, which also covers a deposit typed wrongly. |
+| O-113 | When a booking's client changes after a bill or payment exists, do the bill and payments move to the new client? | Edit booking refuses once billed, as today. **Recommended:** allow the change while the bill is a Draft and nothing is paid, and the Draft follows the new client. Once a bill is numbered or money or a deposit is held, void or refund first, then change the client; a numbered bill never changes its client. |
+
+Indexed in PLAN §4.2 as O-107 to O-114.

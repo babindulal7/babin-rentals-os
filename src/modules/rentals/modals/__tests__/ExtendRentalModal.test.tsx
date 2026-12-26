@@ -199,6 +199,28 @@ describe('ExtendRentalModal (T3-17)', () => {
     )
   })
 
+  it('sends the same key when pressed again after a failure, so the days are never added twice (Law 8)', async () => {
+    mockExtendRental.mockRejectedValueOnce(new Error('Failed to fetch'))
+    await mountModal({
+      isOpen: true, onClose: vi.fn(), bookingId: 'bk-1', bookingNo: 'BK-1001', client: 'Avishek Shrestha',
+      currentReturnDate: '2026-11-10T18:00:00Z', lines: sampleLines,
+    })
+    const press = async () => {
+      const button = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Confirm Extension'))
+      await act(async () => { button?.click() })
+      await flush()
+    }
+    const key = (call: number) => (mockExtendRental.mock.calls[call]![0] as { clientUuid?: string }).clientUuid
+    await press()
+    expect(container.textContent).toContain('Failed to fetch')
+    await press()
+    expect(key(0)).toMatch(/^[0-9a-f-]{36}$/)
+    expect(key(1)).toBe(key(0))
+    // That one was saved. Pressing again is a new extension.
+    await press()
+    expect(key(2)).not.toBe(key(0))
+  })
+
   it('allows selecting Standard rate per W41', async () => {
     await mountModal({
       isOpen: true,
@@ -285,11 +307,9 @@ describe('ExtendRentalModal (T3-17)', () => {
     expect(container.textContent).toContain('Sony FX3 Cinema Camera')
     expect(container.textContent).toContain('BK-2002')
 
-    // Non-manager sees "Send to Manager for Decision"
-    const sendToManagerBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Send to Manager for Decision')
-    )
-    expect(sendToManagerBtn).toBeDefined()
+    // There is no queue to send to, so the dialog must not claim it sent anything (AUD-007).
+    expect(container.textContent).not.toContain('Send to Manager')
+    expect(container.textContent).toContain('Nothing has been sent or saved')
 
     // Confirm button is not available
     const confirmBtn = Array.from(container.querySelectorAll('button')).find((b) =>
@@ -313,6 +333,8 @@ describe('ExtendRentalModal (T3-17)', () => {
           reservedFrom: '2026-11-11T09:00:00Z',
           reservedTo: '2026-11-12T18:00:00Z',
           detail: 'Sony FX3 Cinema Camera is reserved by BK-2002',
+          conflictingBookingId: '22222222-2222-4222-8222-222222222222',
+          conflictingBookingNo: 'BK-2002',
         },
       ],
     })
@@ -371,6 +393,8 @@ describe('ExtendRentalModal (T3-17)', () => {
         clashDecision: expect.objectContaining({
           decision: 'move_next_booking',
           reason: 'Approved as we have alternate body available in warehouse',
+          // record_extension_clash_decision casts this to uuid: the booking number fails there.
+          conflictingBookingId: '22222222-2222-4222-8222-222222222222',
         }),
       }),
       expect.anything(),

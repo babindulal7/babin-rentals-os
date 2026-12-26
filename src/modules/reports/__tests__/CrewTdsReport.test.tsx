@@ -84,6 +84,7 @@ describe('CrewTdsReport — Query and UI (Ruling D25 / Task T8-08 / O-5)', () =>
 
   it('query computes TDS and net when rate is configured by accountant', async () => {
     vi.spyOn(settingsStore, 'getCrewPayoutTdsPercent').mockReturnValue(15)
+    vi.spyOn(settingsStore, 'getCrewPayoutTdsPercentStaff').mockReturnValue(1.5)
     const report = await getCrewTdsReport()
 
     expect(report.metrics.configuredRate).toBe(15)
@@ -92,12 +93,68 @@ describe('CrewTdsReport — Query and UI (Ruling D25 / Task T8-08 / O-5)', () =>
     expect(Number(report.metrics.totalTds) + Number(report.metrics.totalNet)).toBe(Number(report.metrics.totalGross))
 
     for (const row of report.monthlySchedule) {
-      expect(row.rateStatus).toBe('15%')
+      expect(row.rateStatus).toBe('Freelance 15% · Staff 1.5%')
       if (row.grossPayouts > 0) {
         expect(row.tdsWithheld).not.toBeNull()
         expect(row.netPaid).not.toBeNull()
       }
     }
+  })
+
+  // RULING 2026-12-22 R-1222.15: recorded vs estimated, and the staff/freelance estimate rates.
+  it('estimates staff at the staff rate and freelance at the freelance rate, apart from recorded TDS', async () => {
+    vi.spyOn(settingsStore, 'getCrewPayoutTdsPercent').mockReturnValue(15)
+    vi.spyOn(settingsStore, 'getCrewPayoutTdsPercentStaff').mockReturnValue(1.5)
+    const report = await getCrewTdsReport()
+
+    const staff = report.payouts.filter((p) => p.isInternalStaff && !p.tdsIsRecorded)
+    const freelance = report.payouts.filter((p) => !p.isInternalStaff && !p.tdsIsRecorded)
+    expect(staff.length).toBeGreaterThan(0)
+    expect(freelance.length).toBeGreaterThan(0)
+    for (const p of staff) {
+      expect(p.tdsRatePercent).toBe(1.5)
+      expect(p.tdsAmount).toBe(Math.round(Number(p.grossPayout) * 0.015))
+    }
+    for (const p of freelance) {
+      expect(p.tdsRatePercent).toBe(15)
+      expect(p.tdsAmount).toBe(Math.round(Number(p.grossPayout) * 0.15))
+    }
+    const estimated = report.payouts.filter((p) => !p.tdsIsRecorded).reduce((t, p) => t + Number(p.tdsAmount ?? 0), 0)
+    const recorded = report.payouts.filter((p) => p.tdsIsRecorded).reduce((t, p) => t + Number(p.tdsAmount ?? 0), 0)
+    expect(report.metrics.totalTdsEstimated).toBe(estimated)
+    expect(report.metrics.totalTdsRecorded).toBe(recorded)
+    expect(Number(report.metrics.totalTds)).toBe(estimated + recorded)
+    const monthly = report.monthlySchedule.reduce(
+      (t, m) => ({ rec: t.rec + Number(m.tdsRecorded), est: t.est + Number(m.tdsEstimated ?? 0) }),
+      { rec: 0, est: 0 },
+    )
+    expect(monthly).toEqual({ rec: recorded, est: estimated })
+  })
+
+  it('a blank staff rate never borrows the freelance rate', async () => {
+    vi.spyOn(settingsStore, 'getCrewPayoutTdsPercent').mockReturnValue(15)
+    vi.spyOn(settingsStore, 'getCrewPayoutTdsPercentStaff').mockReturnValue(null)
+    const report = await getCrewTdsReport()
+
+    const staff = report.payouts.filter((p) => p.isInternalStaff && !p.tdsIsRecorded)
+    expect(staff.length).toBeGreaterThan(0)
+    for (const p of staff) {
+      expect(p.tdsAmount).toBeNull()
+      expect(p.tdsRatePercent).toBeNull()
+    }
+    expect(report.monthlySchedule[0]?.rateStatus).toBe('Freelance 15% · Staff not set')
+  })
+
+  it('shows recorded and estimated TDS as separate figures to money roles', async () => {
+    state.money = true
+    vi.spyOn(settingsStore, 'getCrewPayoutTdsPercent').mockReturnValue(15)
+    vi.spyOn(settingsStore, 'getCrewPayoutTdsPercentStaff').mockReturnValue(1.5)
+    await mount()
+
+    expect(text()).toContain('TDS Recorded')
+    expect(text()).toContain('TDS Estimated')
+    expect(text()).toContain('Freelance 15% · Staff 1.5%')
+    expect(text()).not.toContain('TDS Withheld')
   })
 
   it('money-blind roles (Warehouse, Technician, Driver, Client) receive restricted screen (Law 6)', async () => {

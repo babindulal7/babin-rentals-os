@@ -31,9 +31,12 @@ permission or named-action gate — it removes *avoidable* steps only. Budgets:
   claim migration numbers in `docs/plans/MIGRATION_LEDGER.md` before writing SQL.
 - **Never apply a migration to a live Supabase project** without explicit approval.
 - **Verify by driving the app**, not by reading the code you just wrote.
-- **Claude in a cloud chat session is read-only on GitHub** (ruled 26 Oct 2026, W74): read,
-  review and suggest; never push, open or close PRs, or comment. Deliver plans, prompts and
-  patches as files for Babin. Codex and Gemini build locally; Babin merges.
+- **Claude in a cloud chat session may push its own branches and open PRs on this repo**
+  (Babin's "Allow branches and PRs", 12 Dec 2026, which replaced W74's "Files only, never push"
+  of 26 Oct; written here 22 Dec 2026 at his request, R-1222.4): push only its own `claude/…`
+  session branch, without force, and open or update that branch's PR. Never merge, enable
+  auto-merge, push `main`, push or close another person's branch or PR, deploy, or comment on
+  GitHub unless Babin asks. Codex and Gemini build locally; Babin merges.
 - **CI is one `Standard CI` job on pushes to `main`** (Babin's Mandatory Minimal CI Policy, 18 Dec 2026, R-1218.2 in `RULINGS-2026-12-18.md` and `docs/DEVELOPMENT-WORKFLOW.md`; it replaces the per-PR exact-head gate of R-9.9). Develop locally, run `npm run gates` (the same 18 commands as `.github/workflows/ci.yml`), push to `main` without force when authorized, then read that one run and repair locally if it is red. A branch gets CI only by manual dispatch (`gh workflow run ci.yml --ref <branch>`). The local gates in `PLAN.md` §6.4 still run before every push. Deployment, live data changes and migrations on live stay Babin's separate approval (N-5).
 
 ## The ones most easily broken

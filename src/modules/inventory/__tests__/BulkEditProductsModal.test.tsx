@@ -9,13 +9,14 @@ import type { Paisa } from '../../../lib/money'
 ;(globalThis as Record<string, unknown>)['IS_REACT_ACT_ENVIRONMENT'] = true
 
 // Mock dependencies
+let uuidSeq = 0
 const mockBulkUpdateProducts = vi.fn()
 vi.mock('../../../actions/inventory/bulkUpdateProducts', () => ({
   bulkUpdateProducts: (...args: unknown[]) => mockBulkUpdateProducts(...args),
 }))
 
 vi.mock('../../../lib/supabase', () => ({
-  newClientUuid: () => 'batch-uuid-001',
+  newClientUuid: () => `batch-uuid-${String(++uuidSeq).padStart(3, '0')}`,
   supabase: {
     from: vi.fn((table: string) => {
       if (table === 'products_v') {
@@ -226,5 +227,29 @@ describe('BulkEditProductsModal (T4-12, B32, B33)', () => {
     expect(container.textContent).toContain('Bulk Update Finished:')
     expect(container.textContent).toContain('✓ Saved')
     expect(handleSuccess).toHaveBeenCalled()
+  })
+
+  it('a retry after a failed response reuses the key, so a percentage change is not applied twice', async () => {
+    currentRole = 'Owner'
+    mockBulkUpdateProducts.mockRejectedValueOnce(new Error('Request timed out'))
+    mockBulkUpdateProducts.mockResolvedValueOnce({
+      batch_id: 'b', field: 'rates_percentage', total_requested: 1, updated_count: 1,
+      results: [{ id: 'prod-1', success: true, old_value: { daily_rate: 3500 }, new_value: { daily_rate: 3675 } }],
+    })
+    await act(async () => {
+      root.render(
+        <BulkEditProductsModal isOpen={true} onClose={vi.fn()} onSuccess={vi.fn()} selectedProducts={sampleProducts} canViewMoney={true} />
+      )
+    })
+    const save = () => Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Save Changes to 1 Products'))
+    await act(async () => { save()?.click() })
+    expect(container.textContent).toContain('Request timed out')
+    await act(async () => { save()?.click() })
+
+    expect(mockBulkUpdateProducts).toHaveBeenCalledTimes(2)
+    const keys = mockBulkUpdateProducts.mock.calls.map((call) => (call[0] as { clientUuid: string }).clientUuid)
+    // Before the fix each press minted a new key; the RPC dedupes only on the key,
+    // so a commit whose response was lost was applied again (+10% then +21%).
+    expect(keys[0]).toBe(keys[1])
   })
 })

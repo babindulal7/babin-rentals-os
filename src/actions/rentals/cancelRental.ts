@@ -122,20 +122,29 @@ export const cancelRentalConfig: ActionConfig<CancelRentalInput, CancelRentalRes
       bookingNo = (bookingRow as { booking_no: string }).booking_no
     }
 
-    // 3. Call cancel_booking RPC
+    // 3. Call cancel_booking_with_fee (O-87) when fee billing is specified, else cancel_booking
     const feeSuffix = input.cancellationFeePaisa !== undefined && input.cancellationFeePaisa !== null
       ? ` [Fee: ${formatMoney(input.cancellationFeePaisa)}${input.feeOverrideReason ? ` | Override: ${input.feeOverrideReason.trim()}` : ''}]`
       : ''
     const rpcReason = `${input.reason?.trim() ?? ''}${feeSuffix}`
 
-    const { data, error } = await supabase.rpc('cancel_booking', {
-      p_payload: {
-        booking_id: bookingId,
-        reason: rpcReason,
-        actor_id: ctx.userId,
-        client_uuid: input.clientUuid,
-      },
-    })
+    const { data, error } =
+      input.cancellationFeePaisa !== undefined && input.cancellationFeePaisa !== null
+        ? await supabase.rpc('cancel_booking_with_fee', {
+            p_booking_id: bookingId,
+            p_fee_paisa: input.cancellationFeePaisa,
+            p_reason: rpcReason,
+            p_client_uuid: input.clientUuid,
+            p_vat_applicable: true,
+          })
+        : await supabase.rpc('cancel_booking', {
+            p_payload: {
+              booking_id: bookingId,
+              reason: rpcReason,
+              actor_id: ctx.userId,
+              client_uuid: input.clientUuid,
+            },
+          })
 
     if (error) {
       throw new Error(`Failed to cancel booking: ${error.message}`)

@@ -1,0 +1,57 @@
+# UAT-02-IMPLEMENTATION-PLAN — Phase B Isolated Repair Plan
+
+**Task:** `UAT-02` — Phase B (Isolated Repair Planning)  
+**Prepared:** 2026-12-25 (Kathmandu, NPT)  
+**Execution Status:** **PLAN ONLY — PHASE C BLOCKED UNTIL RC24 VERIFICATION COMPLETES & INTEGRATION COORDINATOR CONFIRMS BASELINE**
+
+> [!CAUTION]
+> **Strict Phase C Entry Gate**
+> Do **not** modify `src/**` or `supabase/**`, do **not** open RC25, and do **not** interrupt RC24 verification or DB recovery until:
+> 1. Active RC24 verification finishes with an exact SHA.
+> 2. Integration coordinator confirms the isolated repair branch/worktree baseline.
+> 3. Every task below runs in an **isolated git worktree** with fail-first regression tests.
+
+---
+
+## 1. Priority-Ordered Work Packages (P0 → P1 → P2)
+
+### P0 — Financial & Security Integrity
+
+| WP | Covers | Key Design & Concurrency / Abuse Controls | Primary Files (Phase C) |
+|---|---|---|---|
+| **WP-P0-1: Delegated Financial Approval Workflow** | `DEC-UAT2-3` | - Add Owner-only approval limit settings in integer paisa (`5000000`, `2500000`, `1000000`, `500000`, Owner unlimited).<br>- Create two-party approval workflow (`payment_reversal_requests` / `deposit_release_requests` or unified `financial_approval_requests` table): **`requester_id <> approver_id`** enforced in Postgres (`CHECK` + trigger, **even for Owner!**).<br>- **Inclusive limits:** `amount_paisa <= role_limit_paisa`; `>` escalates to Owner.<br>- **Atomic execution:** `approve_financial_action()` locks target payment/deposit row `FOR UPDATE`, validates non-duplicate (`idempotency_key` / `client_uuid` + status guard), validates remaining refundable/releasable balance (`>= 0`), inserts immutable `payment_reversals` / `deposit_movements` row, writes server `approved_at`, audits actor + requester + amount + reason.<br>- **Split-transaction safeguard:** compute/lock **aggregate pending+recent requests per parent `payment_id` / `security_deposit_id`** so splitting a Rs 40,000 refund into two Rs 20,000 requests against the same payment/deposit escalates based on the **linked transaction total** (without inventing unapproved daily/monthly limits!).<br>- **Keep `0330` stricter Owner-only policy active** until WP-P0-1 passes `REG-UAT-03..05`, `REG-UAT-10..11`, and independent security review! | New forward-only migration(s), `src/lib/rbac.ts`, `src/lib/approvals/`, `src/actions/finance/settleDeposit.ts`, `src/actions/finance/refundPaymentIntent.ts`, Approvals Inbox UI |
+| **WP-P0-2: Deposit Balance Protection** | `DEC-UAT2-7` | - Revoke/block direct `UPDATE` mutations to `security_deposits.held_amount`, `pending_amount`, `released_amount`, `applied_amount` by `authenticated`/`anon` (`BEFORE UPDATE` trigger rejecting changes outside `trg_sync_deposit_movements` / authorized definer RPC).<br>- Prevent negative balances (`CHECK >= 0`) and duplicate releases (`FOR UPDATE` row lock + unique `client_uuid`).<br>- Preserve refund eligibility & outstanding-dues checks + Owner-only override where separately approved. | Paired with WP-P0-1 migration, `src/actions/finance/settleDeposit.ts` |
+| **WP-P0-3: Per-Key `set_setting()` Authorization** | `DEC-UAT2-5` | - Add SQL helper `settings_admin_writable_key(p_key text)` returning `p_key in ('operationalDayStart', 'rentalIntelligenceEnabled')`.<br>- Inside `set_setting()`: allow `Owner` for any valid registered key; allow `Admin` **only** when `settings_admin_writable_key(p_key) = true`; refuse all other keys (incl. `managerApprovalsToOwner`, `paymentHoldEnabled`, money keys, approval limits, unknown keys) with `GATE:gate.settings.owner_only`.<br>- Mirror helper in `src/lib/settingsRegistry.ts` & `src/lib/rbac.ts`. | New forward-only migration, `src/lib/settingsRegistry.ts`, `src/lib/rbac.ts`, `src/modules/settings/` |
+| **WP-P0-4: Audit Configuration & Approver Identity** | `DEC-UAT2-6` | - Narrow `audit_settings_update` RLS to `auth_user_role() = 'Owner'` (`using` + `with check`). Keep `audit_settings_select` & `audit_events_select` at `Owner, Admin, Manager` (**Accounts excluded**, `R-1212.14`).<br>- Add `BEFORE UPDATE` trigger on `damage_findings`, `purchase_requests` (and new financial approval table): when transitioning to `Approved`/`Rejected`/`Declined`, require `NEW.approved_by = public.auth_user_id()` (mapping `auth.uid()` → `public.users.id`) and overwrite `approved_at = now()` server-side.<br>- Permit narrow service/system operations only where explicitly authorized (`current_user` not in `('authenticated','anon')` or dedicated definer RPC). | New forward-only migration, `scripts/e2e-lifecycle.mjs` |
+| **WP-P0-5: Purchase Approval `Rs 50,000` Threshold & Sole-Owner Exception** | `DEC-UAT2-4` | - **Verify RC24 first** for any existing sole-Owner logic.<br>- Compare in integer paisa (`5,000,000` paisa = `NPR 50,000.00`; DB `numeric(14,2)` `50000.00` converted cleanly, zero float math).<br>- `Manager`: `< 5,000,000` paisa; `Owner`: `≥ 5,000,000` paisa (and `<` as well); **`NULL` escalates to Owner**; **`Admin` & others denied**.<br>- Sole-active-Owner purchase self-approval: count active `Owner` rows with `SELECT count(*) ... WHERE role = 'Owner' AND active = true FOR SHARE` (or advisory lock) inside approving RPC/trigger to prevent race when a second Owner is added concurrently. **Never** extend this exception to reversals or deposit releases!<br>- Mirror in `rbac.canApprovePurchase(role, totalCostPaisa)` & UI (`PurchaseRequests.tsx`). | New forward-only migration, `src/lib/rbac.ts`, `src/actions/core.ts`, `src/modules/inventory/PurchaseRequests.tsx` |
+| **WP-P0-6: Server-Enforced Login Lockout & Auth Hygiene** | `DEC-UAT2-8` | - First read-only verify actual staging & production Supabase Auth dashboard settings (`minimum_password_length`, `password_requirements`).<br>- Implement server-enforced failed-login tracking table (`auth_login_attempts`, deny-all RLS, service-role / Edge Function only) keyed by hashed normalized email + IP rate-limit window: **5 consecutive failures → 30-min temporary lockout**.<br>- **Anti-enumeration & anti-DoS:** identical generic error message for wrong password / unknown email / locked account; progressive IP throttling; secure password reset flow clears/does not leak existence; **never log passwords, OTPs, or secrets**.<br>- Correct stale copy in `src/modules/settings/sections/System.tsx:281` (+ line `287` T1-15 note). | Edge Function / server auth gate + migration + `System.tsx` + `src/modules/auth/Login.tsx` |
+
+### P1 — Operational & Billing Correctness
+
+| WP | Covers | Key Design & Edge Cases | Primary Files (Phase C) |
+|---|---|---|---|
+| **WP-P1-1: Payment Recording Role Alignment** | `DEC-UAT2-1` | - Update `src/lib/rbac.ts:730` `canRecordPayment()` to include `'Admin'` and `'Manager'` (matching `0018:50-55` & `PERMISSIONS.md` §4.6).<br>- Add unit + lifecycle verification across all 9 roles. Confirm zero implicit grant of reversal/refund/deposit release! | `src/lib/rbac.ts`, `src/lib/__tests__/rbac*.test.ts` |
+| **WP-P1-2: Cancellation Fee Billing on Draft Invoice** | `O-87` | - Build atomic server RPC `cancel_booking_with_fee(...)`: locks booking + invoice `FOR UPDATE` (idempotent on repeated cancel!).<br>- **Edge cases:** (1) No fee → cancel cleanly, void Draft rental lines; (2) Fee + Draft exists → void/replace rental lines, insert **1 `"Cancellation fee"` service line** with booking VAT rate (`13%` / `0%`); (3) Fee + no Draft exists → create Draft with 1 fee line (if required by `R-03`, confirm no sequence burned while Draft); (4) Partial advance → remaining payable; (5) Advance > fee → exact refundable excess routed via `DEC-UAT2-3` reversal workflow; (6) **Issued/voided invoice → NEVER silently modify!** Refuse or route to credit-note workflow; (7) Concurrent cancel/invoice edits → serialized with `FOR UPDATE`; (8) Audit event records fee, VAT, advance, and decision. | New forward-only migration, `src/actions/rentals/cancelRental.ts`, Cancel modal UI |
+| **WP-P1-3: Universal Server-Side Pricing Engine** | `O-88` | - Port `src/lib/pricingStructures.ts` (`structureTotal`, `quoteUnitPrice`, tiles/tiers/weekly, free pickup/return days, duration rules, discounts, membership stacking per `0316`/`O-68`, VAT, half-up rounding) into deterministic Postgres functions called by `create_booking`, `change_booking`, and `extend_booking`.<br>- Reject client-supplied unit prices/totals for all callers (or strictly verify authority).<br>- **Money-blind response hygiene:** for `Warehouse`/`Technician`/`Driver`/`Client`, RPC returns booking ID/no/lines **without prices, rates, VAT, or totals** in payload, error messages, or logs!<br>- Parity suite: run identical fixtures through `pricingStructures.ts` AND Postgres RPC — assert **0 paisa variance** on daily, weekly, tier boundaries, free days, partial days, qty changes, amendments, extensions, cancellations. | New forward-only migration, `src/lib/pricingStructures.ts` (parity test harness), `src/__tests__/pricing-parity*.test.ts` |
+| **WP-P1-4: Handover `R-06` Consistency Check** | `DEC-UAT2-2` | - Verify `HandoverWorkspace.tsx` + `runFloorVerb` + `0090` pass named reason, actor ID, server timestamp, and zero rupee figures to money-blind roles.<br>- Confirm unrelated gates (ID, signature, availability, safety, branch grants) remain hard-blocked. | Verification test only *(runbook already updated in Phase A!)* |
+
+### P2 — Navigation & Documentation
+
+| WP | Covers | Key Design | Primary Files (Phase C) |
+|---|---|---|---|
+| **WP-P2-1: Canonical Landing Route** | `DEC-UAT2-9` | - Export single canonical constant/function (`defaultNavTarget` in `src/data/nav.ts` or `getRoleHomeRoute` in `src/lib/rbac.ts`): Staff → `/today`, **`Driver` → `/operations`**, **`Client` → `/rentals`**.<br>- Delegate `getRoleHomeRoute`, `getRoleHomePath`, `getRoleHomeNav`, `defaultNavTarget` to that **one source**.<br>- Test login, refresh, session recovery, unauthorized deep links, role switches, and valid authorized deep links. | `src/lib/rbac.ts`, `src/data/nav.ts`, `src/App.tsx` (verify only), route tests |
+| **WP-P2-2: Remaining Stale Doc Sync** | `D-2`, `D-3`, `D-6`, `D-7` | - Complete remaining `docs/PERMISSIONS.md` live-cell updates **in the same commit as each implemented WP** (`B-3`).<br>- Refresh `STAFF_TRAINING_PHASE1.md` & `WEEK_3_STAFF_AND_DEVICE_ACCEPTANCE_PLAN.md` once delegated limits ship. | `docs/PERMISSIONS.md`, `docs/plans/evidence/STAFF_TRAINING_PHASE1.md`, `docs/verification/WEEK_3_*.md` |
+
+---
+
+## 2. Suggested PR Sequence (Small, Isolated, Revertible)
+
+1. `PR-1`: `WP-P0-3` + `WP-P0-4` (per-key `set_setting`, `audit_settings` Owner-only, `approved_by` identity) — **fastest highest-leverage DB lock**.
+2. `PR-2`: `WP-P0-5` (`purchase.approve` `Rs 50,000` paisa threshold + sole-Owner exception).
+3. `PR-3`: `WP-P0-1` + `WP-P0-2` (delegated reversal/deposit approval workflow + `security_deposits` direct-write lock — supersedes `0330` **only once verified**).
+4. `PR-4`: `WP-P0-6` (server-enforced 5/30 login lockout + `System.tsx` copy).
+5. `PR-5`: `WP-P1-1` (`canRecordPayment` Admin/Manager fix) + `WP-P2-1` (canonical landing route).
+6. `PR-6`: `WP-P1-2` (`O-87` cancellation fee billing RPC).
+7. `PR-7`: `WP-P1-3` (`O-88` universal DB pricing engine + parity suite).
+
+Every PR requires: fail-first tests, `npm run gates` (`18/18` PASS), `verify-migration-reverts.mjs` (for DB PRs), and independent security review before staging consideration.

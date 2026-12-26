@@ -2,6 +2,25 @@
 **v1.0 · 22 Bhadra 2083 BS · 7 Sep 2026**
 Location: `docs/PERMISSIONS.md` (beside Foundation v3.0 and UI_UX.md)
 
+> ## ⏳ Approved 25 Dec 2026 (`RULINGS-2026-12-25.md`, UAT-02 12/12) — implemented locally in RC25 (`0380`–`0388`), hosted staging pending
+>
+> **Existing stricter controls (including Owner-only reversal/deposit release) remain active on hosted environments until staging migration acceptance and verification pass.**
+>
+> | Ruling | Change approved by Owner (25 Dec 2026) | RC25 Status |
+> |---|---|---|
+> | `R-1225.1` (`DEC-UAT2-1`) | `payment.record`: align to all 5 roles (`Owner · Admin · Manager · Coordinator · Accounts`); does not grant reversal/release | Local RC25 verified |
+> | `R-1225.2` (`DEC-UAT2-2`) | Preserve `R-06` soft handover gate (warning + named reason + audit; zero money to floor) | Local RC25 verified |
+> | `R-1225.3` (`DEC-UAT2-3`) | Delegated per-tx limits for payment reversal & deposit release (Owner Unlimited, Admin `50,000`, Manager `25,000`, Accounts `10,000`, Coordinator `5,000` NPR inclusive; **no self-approval even for Owner**) | `0382`/`0384`/`0388` local; hosted pending |
+> | `R-1225.4` (`DEC-UAT2-4`) | `purchase.approve`: Manager `< NPR 50,000` (`5,000,000` paisa), Owner `≥ NPR 50,000`, Admin excluded (damage & purchase), sole-active-Owner purchase self-approval preserved (not reversals/deposits) | `0380` local; hosted pending |
+> | `R-1225.5` (`DEC-UAT2-5`) | Per-key `set_setting()` auth: Admin limited to `operationalDayStart` (`B26`) & `rentalIntelligenceEnabled` (`R-1219.5`); sensitive/unclassified keys fail closed to Owner-only | `0381` local; hosted pending |
+> | `R-1225.6` (`DEC-UAT2-6`) | `audit_settings_update` Owner-only (`Accounts` stays excluded from audit viewing, `R-1212.14`) + DB-enforced `approved_by` actor identity | `0381` local; hosted pending |
+> | `R-1225.7` (`DEC-UAT2-7`) | Block direct `security_deposits` balance edits; enforce via authorized workflows honoring `DEC-UAT2-3` | `0384`/`0388` local; hosted pending |
+> | `R-1225.8` (`DEC-UAT2-8`) | Password policy: **min 8 chars**, upper+lower+digit+symbol, no periodic expiry, 5 failed attempts → 30-min server-enforced lockout (supersedes `DOC-OD-12` 12-char min) | `config.toml` = `8`; `auth-login-gate` local, hosted pending |
+> | `R-1225.9` (`DEC-UAT2-9`) | Canonical landing routes: Staff `/today`, `Driver` `/operations`, `Client` `/rentals` | Local RC25 verified |
+> | `R-1225.10` (`DEC-UAT2-10`) | Conditional staging migration auth (13 prerequisites; exact reconciled manifest only; production **HOLD**) | Pending staging prereqs |
+> | `R-1225.11` (`O-87`) | Cancellation fee billed on existing Draft invoice + approved VAT; advance reconciled; issued invoices immutable | `0385` local; hosted pending |
+> | `R-1225.12` (`O-88`) | Universal server-side pricing engine in Postgres matching `pricingStructures.ts`; zero money leak to floor roles | `0386`/`0387` local; hosted pending |
+
 > ## ⏳ Ruled 26–27 Oct 2026, not yet in code — these cells change when their task lands
 >
 > Babin's rulings in [`RULINGS-2026-10-26.md`](../RULINGS-2026-10-26.md),
@@ -78,7 +97,7 @@ Location: `docs/PERMISSIONS.md` (beside Foundation v3.0 and UI_UX.md)
 | Newest wins | Per RULINGS-2026-09-04 — this is the newest ruling on permissions. Silence elsewhere is not supersession. |
 | Role set | **9 roles as in code**: `Owner · Admin · Manager · Coordinator · Warehouse · Technician · Accounts · Driver · Client`. Values stay Capitalised in the `system_role` enum; nothing is renamed. |
 | Scope | Every module — built, light-v1 and parked (Crew Assist full, Communication Center, Automation Center, AI Assistant, Client Portal). Parked modules inherit their cells when built; nobody re-decides them. |
-| Fixed in v1 | The matrix is **code + RLS**, not data. Settings ▸ People & Access *shows* it read-only. Changing a cell is a migration + `rbac.ts` edit + test update, exactly like a numbering format. (An editable matrix UI would be the Numbering editor again — a saved-looking screen that changes nothing or breaks a policy.) |
+| Fixed in v1 | The matrix is **code + RLS**, not data. Settings ▸ People & Access *shows* it read-only. Changing a cell is a migration + `rbac.ts` edit + test update, exactly like a numbering format. **RULING 2026-12-22 (R-1222.20):** the one data layer is *switches off* (0355): the Owner may take an action away from a role or a person; a switch never grants, and never limits the Owner. (An editable matrix UI would be the Numbering editor again — a saved-looking screen that changes nothing or breaks a policy.) |
 | Vocabulary | "Client", never "customer". Money renders `Rs 1,23,456`. Booking numbers `#<n>`. |
 | Build-time authority | **Agents resolve routine engineering details independently; new or unresolved product decisions go to Babin**, under §15 and RULING 2026-11-05. |
 
@@ -109,7 +128,7 @@ These sit beside PLAN.md's 17. Numbered P1–P10 so they can be cited.
 |---|---|---|---|
 | **Owner** | Babin | Everything, plus the Owner-only list (§6.2). | All |
 | **Admin** | The boss / deputy owner | Everything **Manager** can do **plus** system: users (up to Manager), Settings writes, branches, integrations, backups (run), Automation. Not the Owner-only list. | All |
-| **Manager** | Runs daily operations and reports | All floor verbs, all approvals under threshold, block/merge clients, overbooking override, payment reversals, cancel after Packed, Reports in full. **Settings view only.** No users, no integrations, no backups. | All |
+| **Manager** | Runs daily operations and reports | All floor verbs, all approvals under threshold, block/merge clients, overbooking override, payment reversal requests (execution Owner-only per RC-21/0363), cancel after Packed, Reports in full. **Settings view only.** No users, no integrations, no backups. | All |
 | **Coordinator** | Rental coordinator / front desk (Sales folded in) | Bookings end to end (create · confirm · edit · extend · cancel before Packed), Clients create/edit, **Payments full** (records advance and more — 22 Jul), Quotes/Invoices/Agreements generation, comms drafts, Sub-rental + Suppliers. Pack, Handover, Return and Reset excluded (0180, `rbac.ts` floor set). | **Booking money + client balance/deposit only.** No purchase cost, ROI, utilisation %, P&L, payout rates. |
 | **Warehouse** | Floor staff, equipment caretaker | Pack · Handover · Return · Reset; scan; stock check; equipment identity/units/location/labels; raise damage/missing/maintenance; create a booking (no discount line); walk-in client (commercial section not rendered); submit own expenses. | **None.** Gate checklist reads "Payment required" with no amount. |
 | **Technician** | AC / prep technician | All four floor verbs: Pack, Handover, Return, Reset (D3, 26 Oct 2026); scan; Maintenance jobs and Cases (write), equipment condition at intake. | None |
@@ -143,7 +162,7 @@ Legend: **✅** Full · **👁** View · **◐** Limited (explained in §3.1 by 
 | **Operations — Return & triage** | ✅ | ✅ | ✅ | ◐ C9 | ◐ W3 | ◐ W3 | ✕ | ◐ D2 | ✕ |
 | **Operations — Reset** | ✅ | ✅ | ✅ | ◐ C9 | ✅ | ✅ | ✕ | ✕ | ✕ |
 | **Operations — Cases** (damage/missing) | ✅ | ✅ | ✅ | ◐ C1 | ◐ W4 | ◐ W4 | ◐ A1 | ✕ | ◐ P1 |
-| **Rentals — Bookings** | ✅ | ✅ | ✅ | ✅ | ◐ W5 | 👁 | ◐ A2 | ◐ D3 | ◐ P2 |
+| **Rentals — Bookings** | ✅ | ✅ | ✅ | ✅ | ◐ W5 | ◐ W5 | ◐ A2 | ◐ D3 | ◐ P2 |
 | **Rentals — Productions** | ✅ | ✅ | ✅ | ✅ | 👁 | 👁 | 👁 | ✕ | ✕ |
 | **Rentals — Sub-Rental + Suppliers** | ✅ | ✅ | ✅ | ✅ | 👁 | 👁 | ✅ | ✕ | ✕ |
 | **Calendar** | ✅ | ✅ | ✅ | ✅ | 👁 | 👁 | 👁 | ◐ D1 | ✕ |
@@ -185,7 +204,7 @@ Staff never see the Client Portal as themselves; a Coordinator opening it uses "
 | **W2** | Warehouse · Technician (D3) | Completes handover sessions: scan, checklist, signatures, evidence. Payment/deposit gates render **pass/fail with no amount**. May release with payment outstanding **after the warning, logged** (his ruling; 21 Jul soft gate). May override receiver-verification with a reason of at least 10 characters (D2, 0179; corrected 27 Oct, K7). |
 | **W3** | Warehouse · Technician | Full return triage (scan-in, OK/Flag, Damage photo, Missing note, condition). Enters damage description/evidence/severity — **no cost field**. Deductions and refund figures not rendered. |
 | **W4** | Warehouse · Technician | Raise a case, add evidence and notes. Cannot set disposition, cost or close. |
-| **W5** | Warehouse | List and detail without money; row action = the next floor verb only. No cancel, extend, edit dates. |
+| **W5** | Warehouse · Technician | List and detail without money; row action = the next floor verb. May cancel a confirmed booking of their own branch before it is packed, with a reason (R-1223.1, 23 Dec 2026). No extend, no edit dates. |
 | **W6** | Warehouse | Add equipment (Quick Add name + serial), edit identity/units/location/condition-at-intake, print labels, move rack/shelf/case. **Purchase and Pricing sections not rendered.** No retire or bulk stock adjustment. |
 | **W7** | Warehouse | Sees bundle contents and per-model availability; rates and savings hidden; cannot edit bundles. |
 | **W8** | Warehouse | Create a maintenance job (item → Maintenance, blocks availability). Cannot approve cost or clear. |
@@ -215,7 +234,7 @@ Staff never see the Client Portal as themselves; a Coordinator opening it uses "
 | **A3** | Accounts | Payouts, TDS, crew PAN/ID documents (with Owner). No booking of crew. |
 | **A4** | Accounts | Equipment/maintenance view **with purchase cost, book value, depreciation, maintenance cost**. No edits. |
 | **A5** | Accounts | Client view with full financials; edit **payment terms and VAT profile**; no block/merge, no membership edits. |
-| **A6** | Accounts | Record payments, refunds, deposit refund confirmation, credit/debit notes. **No reversal entries** (Owner/Admin/Manager). |
+| **A6** | Accounts | Record payments, credit/debit notes. **No reversal execution, deposit release, or online refund execution** (Owner-only per R-1220.5 / RC-21; Manager/Admin may request reversals with reason). |
 | **A7** | Accounts | Send payment receipt / balance-due drafts; read finance-related conversations. |
 | **E1** | Coordinator | Submit expenses; view all; no approval. |
 | **E2** | Warehouse · Technician · Driver | **Submit-only**: own fuel/supplies/transport claims; sees own submissions with the amount entered and nothing else. |
@@ -245,7 +264,7 @@ Ladder shorthand: `M+` = Owner · Admin · Manager. `C+` = M+ · Coordinator. `F
 | `rental.change` | C+ | change_booking RPC (0243, W88); revision-locked, atomic line/date/crew/transport/discount changes; GiST-checked for reservations; packed units guard; resyncs Draft invoice | ✓ |
 | `rental.update_project` | C+ · Warehouse (UI offers edit to C+; floor views) | narrow `project_type`/`project_type_other` text edit via `updateBookingProject`; audited old→new; 0102 money trigger untouched | ○ |
 | `rental.tag` | C+ | `set_booking_tags` RPC (0228, T3-25, B16, B55); adds and removes tags; floor roles read-only | ✓ |
-| `rental.cancel` (before Packed) | C+ | stage-transition policy; cancellation fee tiers from Settings | ✓ |
+| `rental.cancel` (before Packed) | C+ · Floor at Booked in their own branch (R-1223.1) | `cancel_booking` only; a direct edit of the cancellation is refused for everyone (AUD-002, 20261223150000); cancellation fee tiers from Settings | ✓ |
 | `rental.cancel` (Packed or later) | M+ | reason ≥10 chars, audited | ✓ (same string; stage checked in engine) |
 | `rental.override_overbooking` | M+ | releases the **losing** reservation (`released_at` + `override_records` row + reason ≥10 chars) and re-runs the transition; the GiST constraint is never disabled and never `deferrable` (R-26, 8 Sep) | ○ |
 | `rental.reopen` (stage-only, invoice untouched) | M+ | `apply_booking_stage_transition` fix per SPEC-P0-2 | ○ |
@@ -332,7 +351,7 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `maintenance.approve_cost` | M+ (⭐ Rs 25,000 proposed) | | ○ |
 | `maintenance.clear` (back to In Stock) | M+ · Technician | | ○ |
 | `purchase.draft` | C+ · Floor | | ○ |
-| `purchase.approve` | ⛔ **CORRECTED — Owner · Manager.** Admin is refused by both `canApprovePurchase` (`rbac.ts`) and live `auth_can_approve_purchase()`. No Rs 50,000 branch exists anywhere in the capability path; the threshold is aspirational. | `auth_can_approve_purchase()` | ✓ string · ⛔ roles |
+| `purchase.approve` | ⛔ **CORRECTED — Owner · Manager.** Admin is refused by both `canApprovePurchase` (`rbac.ts`) and live `auth_can_approve_purchase()`. ✅ **Threshold enforced 22 Dec 2026 (0334, written, not applied):** at Rs 50,000 or more, now or at any earlier price (O-98, 22 Dec), the database admits the Owner only, on every insert and update; the capability string stays role-only and the amount is checked in the inbox and the database. Taking back or cancelling an approved request needs the same person (AUD-005, 0359); a request nobody has decided is still cancelled by any staff role. | `auth_can_approve_purchase()` | ✓ string · ⛔ roles |
 
 ### 4.4 Inventory
 
@@ -349,6 +368,7 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `stockcheck.run` | M+ · Floor | Unverified never auto-Missing; "Confirm missing" opens a case | ○ |
 | `stockcheck.confirm_missing` | M+ · Warehouse | | ○ |
 | `inventory.stock_adjust` | Owner · Admin · Manager | `adjust_stock()` enforces role, actor, non-zero signed delta, reason ≥10, non-negative result, idempotent `client_uuid`; `stock_adjustments` is append-only | ✓ |
+| `inventory.clear_failed_check` | Owner · Admin · Manager | R-1223.6 (O-111): `clear_failed_equipment_check` (0366), reason ≥10, open damage or repair first, one audit entry; refused offline; Reset never clears it | ✓ |
 
 ### 4.5 Clients
 
@@ -370,11 +390,12 @@ model**. Nothing is stored: `product_units_service_v` derives it at read time.
 | `money.view` | Owner · Admin · Manager · Accounts (all) · Coordinator (booking money + client balance/deposit) | `auth_can_view_money()`; Coordinator scoping is column-level (§5) | ✓ |
 | `payment.record` | C+ · Accounts | immutable row | ○ (recordPayment) |
 | `payment.refund` | M+ · Accounts | capped at paid amount; deposit refund only when outstanding = 0 | ○ |
-| `payment.reverse` | **Owner** *(R-1220.5 / O-86 / OS-035 fallback while refund approval limits are unconfigured; previously Owner · Admin · Manager)* | reversal row referencing original + reason; enforced by `payment_reversals_insert` RLS and `record_online_payment_refund` RPC (0330) | ✓ |
+| `payment.reverse` | **Owner** (execution); Manager/Admin may request via `request_payment_reversal` | reversal row referencing original + reason (≥10 chars); Owner-only execution (0363 / RC-21) | ○ |
 | `invoice.create` / `invoice.issue` | C+ · Accounts | Draft until return; issued once (4 Sep rulings) | ○ |
 | `invoice.void` (+ credit note) | M+ · Accounts | issued invoices immutable; ⭐ S1-a default: Owner · Admin · Manager · Accounts (R-05). Coordinator excluded. | ✓ |
+| `payment.create` for a deposit (Record Deposit) | C+ · Accounts, as `payment.record` | R-1223.2 (O-107). `record_security_deposit` (0362) is the only signed-in path for a Received movement; Coordinator own branch only; follows the `payment.record` switch; refused offline | ✓ |
 | `deposit.confirm_refund` | M+ · Accounts | accountant confirms auto-calculated refund (21 Jul) | ○ |
-| `deposit.release` | **Owner** *(R-1220.5 / O-86 / OS-035 fallback while deposit-release approval limits are unconfigured; previously M+ · Accounts)* | never automated (Tier 3); enforced by `deposit_movements_insert` RLS for `movement_type = 'Released'` (0330) | ✓ |
+| `deposit.release` | **Owner** (until an approved figure is set; R-1220.5, RC-19.5) | never automated (Tier 3). Refused while the rental owes money unless the Owner writes a reason of 10 characters or more (R-1223.4, 0364). DB: `deposit_release_owner_only` (0333) refuses a Released movement by anyone else, and the balance columns change only through `deposit_movements` (0346). FIX 2026-12-22 (AGB-15): this row said M+ · Accounts after `rbac.ts` and 0333 had made it Owner-only. | ✓ |
 | `closing.approve` (sign off the Daily Closing) | M+ · Accounts | INSERT gated by `daily_closings_finance_insert` = `auth_is_finance_or_admin()` (0078 policy, 0117 predicate, R-05). **Coordinator excluded** — reads the figures, cannot sign (RULINGS-2026-10-18 #1). Refused offline. Owner/Manager-only reading still open (§4.40(a)). | ✓ |
 | `expense.submit` | all staff | own claims for Floor/Driver | ○ |
 | `expense.approve` | M+ · Accounts (⭐ Rs 25,000 threshold; above → Owner) | never own submission | ○ |
@@ -508,6 +529,21 @@ Known hole to keep closed: **`security_deposits` was readable by money-blind ses
 | `gate.discount.general` | Discount — any % | C+ | **none** | line audited like any booking write | 31 Aug: ungated |
 | `gate.case.charge_tier1` | Damage / case charge **< Rs 25,000** | Owner · Admin · Manager | yes | yes | 21 Jul |
 | `gate.case.charge_tier2` | Damage / case charge **≥ Rs 25,000** | **Owner** | yes | yes | 21 Jul |
+| `gate.approval.undo_rank` | Taking back an approved damage or late-fee charge | whoever may approve that charge | — | yes | AUD-005 (0359) |
+| `gate.record.direct_write` | Adding or editing a rental line, or editing a reservation or a Booqable hold, outside its own action | nobody (the booking desk may change the lines of a Quote; the sub-rental form adds its own line) | — | refused | AUD-008 (0360) |
+| `gate.invoice.ledger_field` | Typing an invoice's open balance, credit or void, its client or rental, or a Draft's totals | nobody | — | refused | AUD-008 (0360) |
+| `gate.damage.starts_pending` · `gate.damage.void_rank` | Recording an already decided damage charge · withdrawing one | nobody · whoever may approve that charge | — | yes | AUD-008 (0360) |
+| `gate.case.resolve_rank` | Resolving a case or setting its amounts | Manager < Rs 25,000 · Owner | — | yes | R-25, enforced by 0360 |
+| `gate.client.flag_identity` · `gate.client.payment_terms` | Turning one flag into another · payment terms by a money-blind role | nobody · money-visible roles | — | refused | AUD-008 (0360) |
+| `gate.portal.link_role` · `gate.portal.link_direct` | Changing a portal login · linking it outside Link account | Coordinator and above · nobody | — | refused | AUD-008 (0360) |
+| `gate.extend.changed_retry` | Retrying an extension with a different clash choice, days or reason | nobody | — | refused | AUD-009 (0361) |
+| `gate.deposit.over_release` | Releasing or applying more deposit than is held | nobody | — | refused | AUD-009 (0361) |
+| `gate.deposit.record_direct` · `gate.deposit.over_required` · `gate.deposit.record_stage` | Writing a received deposit outside Record Deposit · taking more than is still due · on a quote, cancelled or closed rental | nobody | — | refused | R-1223.2 (0362) |
+| `gate.deposit.refund_owed` | Refunding a deposit while the rental owes money | Owner | yes | yes | R-1223.4 (0364) |
+| `gate.qc.clear_role` · `gate.qc.clear_damage_open` · `gate.qc.clear_direct` | Clearing a failed check · while damage or a repair is open · any other way | Owner · Admin · Manager · nobody · nobody | yes | yes | R-1223.6 (0366) |
+| `gate.invoice.additional_direct` · `gate.invoice.direct_write` | Linking an additional bill by hand · writing a bill, its lines, discount or VAT by hand | nobody | — | refused | R-1223.3 (0363), R-1223.7 (0367) |
+| `gate.invoice.void_additional_first` · `gate.invoice.line_lowered` | Voiding a first bill under a live additional bill · lowering an already billed item by hand | nobody | — | refused | R-1223.3 (0363) |
+| `gate.damage.lower_rank` · `gate.case.held_amount` | Lowering a damage charge · typing a held deposit on a case | whoever may approve that charge · nobody | — | refused | R-1223.7 (0367) |
 | `gate.case.write_off` | Write-off (Missing → Lost) | M+ under threshold · Owner above | yes | yes | ⭐ threshold |
 | `gate.maintenance.cost` | Maintenance cost | M+ (⭐ Rs 25,000) | yes | yes | Settings ▸ Finance |
 | `gate.purchase.request` | Purchase request | Manager < Rs 50,000 · Admin · Owner | — | yes | Admin v3.0 limits ⭐ |
@@ -517,13 +553,14 @@ Known hole to keep closed: **`security_deposits` was readable by money-blind ses
 | `gate.client.merge` | Merge clients | M+ | yes | yes, reversible 30 d | Clients v2.0 |
 | `gate.cancel.stage_too_late` | Cancel after Packed | M+ | ≥10 chars | yes | this doc |
 | `gate.cancel.reason_missing` | Cancellation without valid reason | nobody | ≥10 chars | yes | Stage 1 (0115) |
-| `gate.payment.reverse` | Payment reversal / online refund | **Owner** (R-1220.5 / O-86 / OS-035 while unconfigured; 0330) | yes | yes | Booking Workspace v2.3 · R-1220.5 |
+| `gate.cancel.recorded_only` | Cancelling, or rewriting a cancellation, by a direct edit of the booking | nobody | — | refused | 0094, restored by 20261223150000 (AUD-002) |
+| `gate.payment.reverse` | Payment reversal | Owner · Admin · Manager | yes | yes | Booking Workspace v2.3 |
 | `gate.payment.over_invoice` | Payment exceeds invoice outstanding | nobody | — | yes | Stage 1 (0118) |
 | `gate.payment.over_booking` | Advance payment exceeds booking estimate | nobody | — | yes | Stage 1 (0118) |
 | `gate.invoice.void_role` | Void issued invoice (+ credit note) | M+ · Accounts (R-05) | yes | yes | 4 Sep rulings; Stage 1 (0117) |
 | `gate.invoice.void_reason` | Void invoice without valid reason | nobody | ≥10 chars | yes | Stage 1 (0117) |
 | `gate.invoice.void_paid` | Void paid invoice without credit note | nobody | credit note required | yes | Stage 1 (0117) |
-| `gate.deposit.refund` | Deposit release / refund | **Owner** (R-1220.5 / O-86 / OS-035 while unconfigured; 0330) | — | yes | 21 Jul · R-1220.5 |
+| `gate.deposit.refund` | Deposit refund | Accounts confirms (M+ may) | — | yes | 21 Jul |
 | `gate.reopen.role` | Reopen a Closed booking (stage only) | M+ | yes | yes | 4 Sep rulings; Stage 1 (0115) |
 | `gate.revert.pre_handover` | Booked/Packed → earlier Quote/Booked only; no handover or terminal booking | M+; Manager own branch; online | ≥10 chars | atomic audit + reversal; reservations released at Quote or refreshed at Booked | O16-3; 0167 |
 | `gate.archive.terminal` | Archive a Closed or Cancelled booking; keep searchable history | M+; Manager own branch; online | ≥10 chars | atomic audit + terminal archive timestamp | O16-3; 0167 |
@@ -577,8 +614,6 @@ WARN-class rules (Rules Registry) are passed by **any staff** with the warning l
 9. Live replay of an automation execution.
 10. Retire a branch.
 11. Approve and apply shared glossary wording (C-6, 5 Nov 2026; immutable revisions in 0225). This is one Owner configuration write, not a separate staff-submission approval workflow; no other self-approval gate changes.
-
-RULING 2026-12-23 (Babin, "flip the default"): Manager-level approvals below the threshold use the standard ladder by default (0331; supersedes the R-22.8 / O-33 default). The Owner-only switch `managerApprovalsToOwner` stays a Settings choice. The Owner decides at or above each threshold (Rs 25,000 damage, Rs 50,000 purchase). A Manager never decides the Owner-only items in this list.
 
 Everything else Admin can do. Admin ⊇ Manager ⊇ Coordinator for approvals (a higher rung can always act where a lower one may). The exception is the **approve-your-own-submission** rule: nobody approves what they submitted, at any rung.
 
@@ -685,7 +720,7 @@ Rules:
 
 - **Users tab** — list, create (Owner/Admin), assign role ≤ Manager (Admin) or any (Owner), deactivate (never delete), reset PIN, revoke sessions. *Build gap today: only read / reset / revoke exist.*
 - **Permission matrix** — renders §3 **read-only** from the same constant `rbac.ts` uses, with a footer: *"Permissions are code and database policy. Changing a cell is a release, not a setting."* A test asserts the rendered matrix equals the constant.
-- **Security** — session timeout, PIN policy, password policy (8 chars, 5 attempts, 30-min lockout; RULING 2026-12-21), 2FA (not built — until then Owner-only actions use PIN re-entry + typed confirmation).
+- **Security** — session timeout, PIN policy, password policy (8 chars minimum with uppercase letters, lowercase letters, digits and symbols; DEC-UAT2-8, 25 Dec 2026, R-1225.8, superseding DOC-OD-12 (12 chars, 24 Dec 2026), O-78 (8 chars, strong classes) and R-1222.19 (8 chars, letters and digits); matches `supabase/config.toml`; server-side enforcement is the Supabase Auth setting; hosted Auth setting changed only by the Owner in the dashboard, HOLD; no periodic expiry; 5 attempts and 30-min lockout preserved), 2FA (not built — until then Owner-only actions use PIN re-entry + typed confirmation).
 - **Money-gated tab rule** — Financial stays a gated tab so `exportConfig` covers the CSV for free (15 Aug wave 3). Do not fold it into General.
 
 ---
@@ -769,6 +804,8 @@ Doing this section is what makes the document "bug-free". None of it is optional
 - Changelog: **v1.0 — 7 Sep 2026** — first standalone permissions document; 9 roles; Admin ⊇ Manager ruling; payment soft gate confirmed for all staff; client create/block ruled. **v1.1 — 7 Sep 2026** — §15 build-time authority: Claude resolves conflicts during the build, within named limits, logged as rulings.
 
 ---
+
+> **RC-20 (22 Dec 2026):** a purchase request is never approved, ordered or received by the person who raised it (0350). A captured signature cannot be edited or removed, and Receiver, Driver and Returning person signatures need their image (0351).
 
 ## 15. Build-time authority — engineering and product decisions
 
@@ -872,7 +909,7 @@ same instance) is real but is not this application's.
 | **V-1** | §4 preamble | "✓ = string already declared in the repo" | 31 ✓ rows: **7 name a string that exists nowhere**, 16 name a real string with a different role set, 8 are accurate on both. Actions declare `permissions: ['x']`, **not** `capability:` — the field name in the preamble and in R-1/R-2 is wrong. | blocker |
 | **V-2** | §4.3 `case.resolve` | M+ under Rs 25,000, Owner above | Resolved to `canWriteSharedTriage` → `isStaff()`, admitting the three money-blind roles. **✅ FIXED 8 Sep — R-25.** ⛔ **Severity corrected: LATENT, not live.** `resolveCase.ts:19` is `implemented: false` and `core.ts:281` throws `ActionNotImplementedError` **before** the permission loop at `:294`, so the check was never reached and nothing could write; the only caller is archived (`src/archive/operations/CasesQueue.tsx`). Real, worth fixing, but not exploitable — so §16.3's ordering, which ranks it first *because* it is live, is wrong. **V-5 and V-14 are live; this was not.** | ~~blocker~~ → latent, fixed |
 | **V-3** | §4.3, §6.1, T-9 | Damage approval is `M+` (includes Admin) | `auth_can_approve_damage(charge)`: `>= 25000` → Owner; else **Owner · Manager**. Admin is refused at every amount, identically in 0057 and on live. The Rs 25,000 boundary itself is correct. | major |
-| **V-4** | §4.3, §6.1 | `purchase.approve` — Manager < Rs 50,000 · Admin · Owner | `canApprovePurchase` and live `auth_can_approve_purchase()` are both **Owner · Manager**. Admin refused; no Rs 50,000 branch exists. | major |
+| **V-4** | §4.3, §6.1 | `purchase.approve` — Manager < Rs 50,000 · Admin · Owner | `canApprovePurchase` and live `auth_can_approve_purchase()` are both **Owner · Manager**. Admin refused. The Rs 50,000 branch was missing until 0334 (22 Dec 2026, written, not applied). | major |
 | **V-5** | §5 items 2–3 | Present-tense enforcement | Live ledger: …0077, 0078, **0089**. 0079–0088 and 0090–0096 unapplied — including **0092** (the write trigger item 3 cites). All **26 of 26** `_v` views are INSERT-able by `anon`, so item 2's masking is writable-through. | major |
 | **V-6** | §9 | `auth_is_finance_or_admin()` = {Owner, Admin, Manager, Accounts} | Live: **{Owner, Admin, Manager, Coordinator, Accounts}** — set-identical to `auth_can_view_money()`. Manager included; **Coordinator omitted by the doc**. | major |
 | **V-7** | §4, R-1 | "every capability declared by an action appears in §4" | **14 do not**: `operations.perform`, `payment.create`, `inventory.reserve/pack/ready/audit/transfer`, `maintenance.complete`, `note.create`, `unit.release`, `closing.approve`, `inspection.create/pass/fail`. | major |

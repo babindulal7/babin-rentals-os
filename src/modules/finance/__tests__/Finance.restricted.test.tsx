@@ -401,15 +401,14 @@ describe('Finance — money visibility is not permission to record a payment', (
        */
       expect(byText(c, /^Create Invoice$/)).toBeDefined()
 
-      // Launcher 1 — the header button. Absent, not disabled: a greyed control
-      // still tells you the action exists here.
-      expect(byText(c, /^Record Payment$/)).toBeUndefined()
+      // RULING 2026-12-25 (DEC-UAT2-1 / R-1225.1): Admin and Manager can record payments (5 roles).
+      expect(byText(c, /^Record Payment$/)).toBeDefined()
 
       // Launchers 2/3 — the row action, on the invoice with Rs 1,234.50
-      // outstanding that would otherwise qualify for `+ Pay`.
+      // outstanding that qualifies for `+ Pay`.
       await openInvoicesTab(c)
       expect(c.textContent).toContain('INV-492')
-      expect(byText(c, /Pay/)).toBeUndefined()
+      expect(byText(c, /Pay/)).toBeDefined()
       /*
        * Void followed `+ Pay`, for the same reason and one step later. The row
        * action was gated on `!row.isVoid` alone — a fact about the INVOICE,

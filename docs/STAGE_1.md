@@ -67,6 +67,7 @@ raise exception 'GATE:<gate.id>|<human message>' using errcode = 'P0001';
 | `gate.return.units_unaccounted` | an on-rent unit has no `return_lines` row (returned · missing · damaged) | nobody | S1-1 |
 | `gate.cancel.stage_too_late` | `cancelled_at` set while stage ≥ Packed by a role below Manager | M+ with reason | S1-1 |
 | `gate.cancel.reason_missing` | `cancelled_at` set with `cancellation_reason` shorter than 10 chars | nobody | S1-1 |
+| `gate.cancel.recorded_only` | `cancelled_at`, `cancelled_by` or `cancellation_reason` changed by a direct edit of the booking | nobody: `cancel_booking` writes them (AUD-002, 23 Dec 2026) | 20261223150000 |
 | `gate.reopen.role` | Closed → Returned by a role below Manager | M+ | S1-1 |
 | `gate.close.no_invoice` | Returned → Closed with zero non-void invoices | nobody | S1-2 |
 | `gate.close.invoice_unsettled` | any non-void invoice with `outstanding_amount > 0` | nobody | S1-2 |
@@ -154,7 +155,7 @@ Migration `0114_unit_status_engine.sql`:
 | `Closed → Returned` (reopen, stage-only, R-05) | caller `auth_is_manager_or_above()` → else `gate.reopen.role`; `new.reason` ≥ 10 chars; invoices untouched |
 | any → any other | already refused by 0090's transition table; keep |
 
-**Cancel** (there is no cancel action yet; the DB rule comes first): `before update of cancelled_at on bookings` → if the caller is below Manager and `stage >= Packed` → `gate.cancel.stage_too_late`; if `cancellation_reason` < 10 chars → `gate.cancel.reason_missing`; else allowed. R-26's release trigger fires after.
+**Cancel** (since 23 Dec 2026 only `cancel_booking` writes these columns, and Warehouse and Technician may cancel at Booked in their own branch, R-1223.1; the rule below still runs inside it): `before update of cancelled_at on bookings` → if the caller is below Manager and `stage >= Packed` → `gate.cancel.stage_too_late`; if `cancellation_reason` < 10 chars → `gate.cancel.reason_missing`; else allowed. R-26's release trigger fires after.
 
 Also in this migration: `auth_is_manager_or_above()` and `auth_is_owner()` (PERMISSIONS.md §9 said "add"; Stage 0 did not need them, Stage 1 does).
 

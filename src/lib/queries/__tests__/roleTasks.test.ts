@@ -2,7 +2,7 @@
 // src/lib/queries/__tests__/roleTasks.test.ts — Unit tests for Role Tasks (T5-11, W61, W79, W31)
 // =============================================================================
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   fetchRoleTaskMetrics,
   isBeforeSixAmNpt,
@@ -37,7 +37,7 @@ describe('Role Tasks Engine (T5-11, W61, W79, W31)', () => {
     expect(defaultNavTarget('Manager')).toBe('/today')
     expect(defaultNavTarget('Owner')).toBe('/today')
     expect(defaultNavTarget('Admin')).toBe('/today')
-    expect(defaultNavTarget('Driver')).toBe('/today')
+    expect(defaultNavTarget('Driver')).toBe('/operations')
     expect(defaultNavTarget(undefined)).toBe('/today')
   })
 
@@ -128,5 +128,26 @@ describe('Role Tasks Engine (T5-11, W61, W79, W31)', () => {
     expect(metrics.client).toBeDefined()
     expect(metrics.client?.activeRentalsCount).toBeGreaterThan(0)
     expect(canViewMoney(metrics.role)).toBe(false)
+  })
+
+  it('does not return sample Driver or Client counts in live mode', async () => {
+    vi.stubEnv('VITE_DATA_SOURCE', 'live')
+    try {
+      const driver = await fetchRoleTaskMetrics('Driver')
+      const client = await fetchRoleTaskMetrics('Client')
+
+      expect(driver.driver).toEqual({
+        scheduledDeliveriesCount: null,
+        pendingPickupsCount: null,
+        activeDropOffsCount: null,
+      })
+      expect(client.client).toEqual({
+        activeRentalsCount: null,
+        pendingRequestsCount: null,
+        quotesToConfirmCount: null,
+      })
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })

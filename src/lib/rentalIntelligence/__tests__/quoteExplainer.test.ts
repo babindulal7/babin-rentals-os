@@ -159,4 +159,20 @@ describe('Rental Intelligence RI-02: Canonical Quote Explainer Engine', () => {
     expect(staleAdv).toBeDefined()
     expect(staleAdv?.explanation).toContain('FINANCIAL SNAPSHOT STALE')
   })
+
+  it('checks VAT at the booking rate, so a VAT-free booking raises no tax discrepancy', () => {
+    const vatFree: CanonicalQuoteSnapshot = { ...sampleSnapshot, taxRatePercent: 0, taxAmountPaisa: 0, totalRentalPaisa: rupees(21375) }
+    const result = explainCanonicalQuote(vatFree, 'Owner')
+    // Before the fix the check always used 13%, so this booking got an urgent,
+    // blocking "TAX DISCREPANCY" (expected Rs 2,779, recorded Rs 0).
+    expect(result.advices.find((a) => a.id.includes('vat-discrepancy'))).toBeUndefined()
+
+    const wrong = explainCanonicalQuote({ ...sampleSnapshot, taxAmountPaisa: 0 }, 'Owner')
+    expect(wrong.advices.find((a) => a.id.includes('vat-discrepancy'))?.explanation).toContain('VAT at 13%')
+  })
+
+  it('calls the deposit holder a client, never a customer', () => {
+    const result = explainCanonicalQuote(sampleSnapshot, 'Owner')
+    for (const advice of result.advices) expect(advice.explanation.toLowerCase()).not.toContain('customer')
+  })
 })

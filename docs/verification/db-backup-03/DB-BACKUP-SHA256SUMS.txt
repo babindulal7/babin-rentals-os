@@ -1,0 +1,12 @@
+# DB-BACKUP-03 SHA-256 checksums. Paths are relative to F:\BabinDatabaseBackups\
+dc63ac5f242b8119ba6efde57a1299f29f68bdfe9bf13120d03e950601699d81  staging/2026-12-24T00-19-56-127Z/staging_klhmsrunqrdxjudyhnkm_2026-12-24T00-19-56-127Z.dump
+1701d3119beddda481c50cfc0ba27d0f47beff940223783fec9936d9bf219d62  staging/2026-12-24T00-19-56-127Z/staging_klhmsrunqrdxjudyhnkm_2026-12-24T00-19-56-127Z.roles.sql
+e0fc8da3765a78a907049bd75a28faf78d3c7d7d50c6a87fe57e34013dd1b56b  staging/2026-12-24T00-19-56-127Z/source-manifest.tsv
+d211f8202356ba3538c307448f45b0a41a86a797867d12bb6ba2802acee9cf33  staging/2026-12-24T00-19-56-127Z/archive-toc.txt
+3a96dc81afc0caf85775f19d0ba67c83ab65cd5f0a451fd03581446605060bba  production/2026-12-24T00-23-21-976Z/production_sxguwvgoserhdolewibb_2026-12-24T00-23-21-976Z.dump
+b37319efce4dba31fcd7d37e520e75eaf3ac4789873d47fb83e360c88730998b  production/2026-12-24T00-23-21-976Z/production_sxguwvgoserhdolewibb_2026-12-24T00-23-21-976Z.roles.sql
+376855c4922777ad310e9fc6cdce79b034f7b7a27b02b378843ffdecba0db596  production/2026-12-24T00-23-21-976Z/source-manifest.tsv
+1b5ef20ad97694322bafd0bcc8e0a8b0a9b3e45d50d299774049e173659c2300  production/2026-12-24T00-23-21-976Z/archive-toc.txt
+2ef64e76ef8c188a5ed906205ff0ac0f4c7bd60065e45c326f57a8d27fe33e94  production/prior-backups/production_backup_2026-11-06T04-45-29-638Z.sql
+70d180d6dcac387bef4f7ede7276affdb806cb92d20a81bc3719f47890d276f7  production/prior-backups/production_backup_2026-11-07T10-48-06-238Z.sql
+2e811a8e86eb25e2e5f0504fa9fb90f5f8d4d899c1e7cea3d4dc97b2d08903d0  production/prior-backups/production_backup_2026-12-12T19-47-03-117Z.sql

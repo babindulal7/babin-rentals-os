@@ -144,7 +144,7 @@ export async function getSalesVatReport(options?: ReportFilterOptions): Promise<
     let query = supabase
     .from('invoices')
     .select(
-      'id, invoice_no, client_id, status, issue_date, due_date, subtotal, discount_amount, taxable_amount, vat_rate, vat_amount, total_amount, paid_amount, outstanding_amount, voided_at, vat_treatment, clients!client_id(name, pan_vat), bookings!booking_id(booking_no)',
+      'id, invoice_no, client_id, status, issue_date, due_date, subtotal, discount_amount, taxable_amount, vat_rate, vat_amount, total_amount, paid_amount, outstanding_amount, voided_at, vat_treatment, clients:clients_v!client_id(name, pan_vat), bookings!booking_id(booking_no)',
     )
     .neq('status', 'Draft')
     .neq('status', 'Void')

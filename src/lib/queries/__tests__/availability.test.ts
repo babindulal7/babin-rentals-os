@@ -236,8 +236,20 @@ const db = vi.hoisted(() => {
         preds.push((r) => r[column] === value)
         return builder
       },
+      // SQL `<>`: a NULL column never matches, as in PostgREST.
       neq(column: string, value: unknown) {
-        preds.push((r) => r[column] !== value)
+        preds.push((r) => r[column] != null && r[column] !== value)
+        return builder
+      },
+      or(filters: string) {
+        const clauses = filters.split(',').map((clause) => {
+          const [column = '', operator = '', ...rest] = clause.split('.')
+          const value = rest.join('.')
+          if (operator === 'is' && value === 'null') return (r: Row) => r[column] == null
+          if (operator === 'neq') return (r: Row) => r[column] != null && String(r[column]) !== value
+          throw new Error(`test store: unsupported or() clause ${clause}`)
+        })
+        preds.push((r) => clauses.some((f) => f(r)))
         return builder
       },
       is(column: string, value: unknown) {
@@ -275,7 +287,8 @@ const db = vi.hoisted(() => {
 })
 
 vi.mock('../../supabase', () => ({
-  supabase: { from: db.from },
+  // 0345: open quantity damage is read through an RPC; these planning tests record none.
+  supabase: { from: db.from, rpc: () => Promise.resolve({ data: [], error: null }) },
   newClientUuid: () => `key-${String(++db.state.seq).padStart(4, '0')}`,
   IS_MOCK: true,
 }))
@@ -464,6 +477,31 @@ describe('planAssignment — the tracking-mode split (INV-02)', () => {
     expect(line.outcome.assigned).toHaveLength(1)
     expect(line.outcome.shortfall).toBe(1)
     expect(line.problem).toContain('B-881')
+  })
+
+  it('counts a planned-downtime hold (booking_id null) when planning for an existing booking', async () => {
+    seed({ lines: [SERIAL_LINE], serialUnits: 2 })
+    db.rows('inventory_reservations').push({
+      id: 'downtime-1',
+      booking_id: null,
+      booking_line_id: null,
+      asset_id: 'unit-1',
+      product_id: null,
+      qty: null,
+      kind: 'downtime',
+      downtime_reason: 'Sensor service',
+      period: OVERLAPPING,
+      released_at: null,
+      bookings: null,
+    })
+
+    const plan = await planAssignment(BOOKING_ID)
+
+    const line = plan.lines[0]
+    if (line === undefined || line.kind !== 'serialised') throw new Error('expected one serialised line')
+    // Before the fix `.neq('booking_id', …)` (SQL <>) dropped the NULL row, so
+    // Confirm planned U01 and the database refused it with a raw 23P01.
+    expect(line.outcome.assigned.map((unit) => unit.assetTag)).toEqual(['EQ000001-U02'])
   })
 
   /** One booking, both modes — the case neither half of the engine sees alone. */

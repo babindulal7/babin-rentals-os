@@ -357,7 +357,7 @@ export const convertDraft = createAction<ConvertDraftInput, RentalDraftRecord>(c
 
 export const cancelDraftConfig: ActionConfig<{ id: string; reason: string }, { success: true }> = {
   name: 'CANCEL_RENTAL_DRAFT',
-  permissions: ['rental.cancel'],
+  permissions: ['rental.draft'],
   implemented: true,
   validate: ({ id, reason }) => {
     if (!UUID_RE.test(id)) throw new Error('Draft ID must be a UUID.')

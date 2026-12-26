@@ -107,7 +107,8 @@ export function permittedAllNav(role: SystemRole | undefined): NavSection[] {
   return filterNavByRole(ALL_NAV, role)
 }
 
-export { getRoleHomeRoute } from '../lib/rbac'
+import { getRoleHomeRoute } from '../lib/rbac'
+export { getRoleHomeRoute }
 
 /**
  * Returns the default home navigation path for a role (W61).
@@ -270,8 +271,8 @@ export function isStaffSurface(path: string): boolean {
  * Staff roles land on /today, which adapts its primary task dashboard to that role.
  */
 export function defaultNavTarget(role: SystemRole | undefined): string {
-  if (role === 'Client') return '/rentals'
-  return '/today'
+  if (!role) return '/today'
+  return getRoleHomeRoute(role)
 }
 
 /**

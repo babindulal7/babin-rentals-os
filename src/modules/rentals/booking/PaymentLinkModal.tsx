@@ -5,6 +5,7 @@ import Icon from '../../../components/ui/Icon'
 import { formatMoney } from '../../../lib/money'
 import type { Paisa } from '../../../lib/money'
 import { createBookingPaymentLink } from '../../../booking/pay/payApi'
+import { paymentLinkUrl } from '../../../booking/pay/paymentLinkToken'
 import { buildWaLink, openWaLink, NO_PHONE_REASON } from '../../../lib/whatsapp'
 import { paymentLink as waPaymentLinkTemplate } from '../../../lib/whatsappTemplates'
 
@@ -70,8 +71,9 @@ export function PaymentLinkModal({
     }
   }, [isOpen, generateLink])
 
+  // RULING 2026-12-21 (RC-16, R-1221.10): the token goes in the URL fragment, never in the query string.
   const fullUrl = linkData
-    ? `${typeof window !== 'undefined' ? window.location.origin : 'https://book.babinrentals.com'}/pay/link?token=${linkData.token}`
+    ? paymentLinkUrl(typeof window !== 'undefined' ? window.location.origin : 'https://book.babinrentals.com', linkData.token)
     : ''
 
   const handleCopy = async () => {

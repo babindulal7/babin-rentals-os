@@ -145,29 +145,28 @@ class SyncEngine {
 
   /**
    * Refreshes the pending mutation count from IndexedDB.
+   *
+   * A failed read rejects instead of returning 0 (F-RC17-28). Returning 0 let
+   * syncAll write 'synced' with no pending work over an outbox it could not read.
    */
   public async refreshPendingCount(): Promise<number> {
     if (!isIndexedDbAvailable()) return 0
-    try {
-      const summary = await getOfflineQueueSummary()
-      const count = summary.total
-      const error = summary.held > 0
-        ? 'Saved offline work is held for another account or needs its original identity verified. It has been preserved.'
-        : summary.failed > 0 ? 'Some saved offline work needs review before it can sync.' : undefined
-      this.updateState({
-        pendingCount: count,
-        error,
-        status:
-          typeof navigator !== 'undefined' && !navigator.onLine
-            ? 'offline'
-            : count > 0
-            ? 'pending'
-            : 'synced',
-      })
-      return count
-    } catch {
-      return 0
-    }
+    const summary = await getOfflineQueueSummary()
+    const count = summary.total
+    const error = summary.held > 0
+      ? 'Saved offline work is held for another account or needs its original identity verified. It has been preserved.'
+      : summary.failed > 0 ? 'Some saved offline work needs review before it can sync.' : undefined
+    this.updateState({
+      pendingCount: count,
+      error,
+      status:
+        typeof navigator !== 'undefined' && !navigator.onLine
+          ? 'offline'
+          : count > 0
+          ? 'pending'
+          : 'synced',
+    })
+    return count
   }
 
   /**
@@ -259,14 +258,20 @@ class SyncEngine {
       if (error) throw new Error(`Unable to synchronize ${label}.`)
     }
     await assertSession()
-    // Pull products / equipment
-    const { data: products, error: productError, status: productStatus } = await supabase
-      .from('products_v')
-      .select('id, name, asset_code, brand, model, status, is_active, tracking_mode, daily_rate, created_at, updated_at')
-      .limit(300)
-    checkResponse(productError, productStatus, 'products')
-    await assertSession()
-    if (products && products.length > 0) {
+    // SYNC-01: Deterministically paginate products instead of truncating at 300 rows.
+    const PAGE_SIZE = 300
+    const MAX_PAGES = 20
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const from = page * PAGE_SIZE
+      const to = from + PAGE_SIZE - 1
+      const { data: products, error: productError, status: productStatus } = await supabase
+        .from('products_v')
+        .select('id, name, asset_code, brand, model, status, is_active, tracking_mode, daily_rate, created_at, updated_at')
+        .order('id', { ascending: true })
+        .range(from, to)
+      checkResponse(productError, productStatus, 'products')
+      await assertSession()
+      if (!products || products.length === 0) break
       await localStore.products.bulkPut(
         products.map((p: RemoteProduct) => withoutUndefined<CachedProduct>({
           id: p.id,
@@ -279,16 +284,21 @@ class SyncEngine {
           updated_at: p.updated_at || p.created_at || new Date().toISOString(),
         }))
       )
+      if (products.length < PAGE_SIZE) break
     }
 
-    // Pull client directory
-    const { data: clients, error: clientError, status: clientStatus } = await supabase
-      .from('client_directory_v')
-      .select('id, name, phone, email, address_line, membership_level, is_blocked, created_at')
-      .limit(300)
-    checkResponse(clientError, clientStatus, 'clients')
-    await assertSession()
-    if (clients && clients.length > 0) {
+    // SYNC-02: Deterministically paginate client directory instead of truncating at 300 rows.
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const from = page * PAGE_SIZE
+      const to = from + PAGE_SIZE - 1
+      const { data: clients, error: clientError, status: clientStatus } = await supabase
+        .from('client_directory_v')
+        .select('id, name, phone, email, address_line, membership_level, is_blocked, created_at')
+        .order('id', { ascending: true })
+        .range(from, to)
+      checkResponse(clientError, clientStatus, 'clients')
+      await assertSession()
+      if (!clients || clients.length === 0) break
       await localStore.clients.bulkPut(
         clients.map((c: RemoteClient) => withoutUndefined<CachedClient>({
           id: c.id,
@@ -301,33 +311,44 @@ class SyncEngine {
           updated_at: c.created_at || new Date().toISOString(),
         }))
       )
+      if (clients.length < PAGE_SIZE) break
     }
 
-    // Pull recent operational bookings for offline warehouse verification
-    const { data: bookings, error: bookingError, status: bookingStatus } = await supabase
+    // SYNC-03: Preserve all active rentals (even older ones) plus the latest 200 bookings.
+    const mapBooking = (b: { id: string; booking_no: string; stage: string; client_id: string; project?: string | null; pickup_at?: string | null; return_at?: string | null; actual_return_at?: string | null; delivery_type?: string | null; updated_at?: string | null }) =>
+      withoutUndefined<CachedBooking>({
+        id: b.id,
+        booking_no: b.booking_no,
+        stage: b.stage,
+        client_id: b.client_id,
+        project: b.project ?? undefined,
+        pickup_at: b.pickup_at ?? undefined,
+        return_at: b.return_at ?? undefined,
+        actual_return_at: b.actual_return_at ?? undefined,
+        delivery_type: b.delivery_type ?? undefined,
+        updated_at: b.updated_at ?? undefined,
+      })
+
+    const { data: activeBookings, error: activeErr, status: activeStatus } = await supabase
+      .from('bookings')
+      .select('id, booking_no, stage, client_id, project, pickup_at, return_at, actual_return_at, delivery_type, updated_at')
+      .not('stage', 'in', '("Closed","Cancelled")')
+      .order('updated_at', { ascending: false })
+    checkResponse(activeErr, activeStatus, 'active bookings')
+    await assertSession()
+    if (activeBookings && activeBookings.length > 0) {
+      await localStore.bookings.bulkPut(activeBookings.map(mapBooking))
+    }
+
+    const { data: recentBookings, error: bookingError, status: bookingStatus } = await supabase
       .from('bookings')
       .select('id, booking_no, stage, client_id, project, pickup_at, return_at, actual_return_at, delivery_type, updated_at')
       .order('updated_at', { ascending: false })
       .limit(200)
     checkResponse(bookingError, bookingStatus, 'bookings')
     await assertSession()
-    if (bookings && bookings.length > 0) {
-      await localStore.bookings.bulkPut(
-        bookings.map((b: { id: string; booking_no: string; stage: string; client_id: string; project?: string | null; pickup_at?: string | null; return_at?: string | null; actual_return_at?: string | null; delivery_type?: string | null; updated_at?: string | null }) =>
-          withoutUndefined<CachedBooking>({
-            id: b.id,
-            booking_no: b.booking_no,
-            stage: b.stage,
-            client_id: b.client_id,
-            project: b.project ?? undefined,
-            pickup_at: b.pickup_at ?? undefined,
-            return_at: b.return_at ?? undefined,
-            actual_return_at: b.actual_return_at ?? undefined,
-            delivery_type: b.delivery_type ?? undefined,
-            updated_at: b.updated_at ?? undefined,
-          })
-        )
-      )
+    if (recentBookings && recentBookings.length > 0) {
+      await localStore.bookings.bulkPut(recentBookings.map(mapBooking))
     }
   }
 }

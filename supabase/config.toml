@@ -183,13 +183,17 @@ enable_signup = true
 enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
 enable_manual_linking = false
-# RULING 2026-12-21 (confirmed 23 Dec 2026): minimum 8 characters, matching docs/PERMISSIONS.md
-# (Security: "password policy (8 chars, 5 attempts, 30-min lockout; RULING 2026-12-21)").
-# Passwords shorter than this value will be rejected as weak.
+# DEC-UAT2-8 (approved 25 Dec 2026, R-1225.8; supersedes DOC-OD-12 24 Dec 2026 12-char min, O-78, and R-1222.19):
+# minimum 8 characters, with uppercase letters, lowercase letters, digits and symbols, no periodic expiry.
+# Historical rulings are kept in their documents, marked superseded.
+# Server-side enforcement is this Supabase Auth setting. The 5-attempt, 30-minute lockout is unchanged.
+# Passwords shorter than this value are rejected as weak. Hosted projects set this in the dashboard (HOLD).
 minimum_password_length = 8
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
-# O-78 (SEC-P1, 22 Dec 2026): Babin chose (b) lower and upper case, digits and symbols.
+# DEC-UAT2-8 (approved 25 Dec 2026, R-1225.8; confirms O-78 strong password classes): uppercase letters,
+# lowercase letters, digits and symbols, with minimum length 8. Supersedes R-1222.19 (letters and digits)
+# and DOC-OD-12 (12-char minimum). Hosted projects set this in the dashboard; hosted changes are HOLD.
 password_requirements = "lower_upper_letters_digits_symbols"
 
 # Configure passkey sign-ins.

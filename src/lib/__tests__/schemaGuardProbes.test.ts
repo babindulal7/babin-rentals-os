@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { SCHEMA_PROBES } from '../schemaGuard'
+import { SCHEMA_PROBES, type RpcProbe } from '../schemaGuard'
 
 /**
  * **Probe signatures must match the migration DDL, or the guard is a liar.**
@@ -86,6 +86,17 @@ describe('schemaGuard probes — RPC argument names', () => {
 
   it('has at least one RPC probe', () => {
     expect(rpcProbes.length).toBeGreaterThan(0)
+  })
+
+  it("probes read_record_editor with the 'client' kind, the one record kind a Coordinator may read", () => {
+    // F-RC17-14 (RC-17.5): 'products' is not a record kind, and read_record_editor
+    // (0153) admits only Owner/Admin/Manager to any kind other than 'client', so a
+    // Coordinator's boot probe was refused with a 403 on every page load.
+    const probe = SCHEMA_PROBES.find(
+      (p): p is RpcProbe => p.kind === 'rpc' && p.name === 'read_record_editor',
+    )
+    expect(probe, 'read_record_editor is probed').toBeDefined()
+    expect(probe?.args['p_kind']).toBe('client')
   })
 
   for (const probe of rpcProbes) {

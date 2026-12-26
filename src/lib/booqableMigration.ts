@@ -1,5 +1,6 @@
 import { parseCsv } from './csv'
 import { parseMoney, formatMoney } from './money'
+import { ORDER_FIELDS } from './booqableFinancialReconciliation'
 
 export const SOURCE_TABS = ['Equipment_Catalog', 'Customers_Secure', 'Stock_Items', 'Orders', 'Rental_Plannings', 'Sync_Status'] as const
 type Tab = typeof SOURCE_TABS[number]
@@ -23,6 +24,8 @@ export interface MigrationReport {
   activePlans: number
   exactHoldMatches: number
 }
+/** O-109: none of the six exports nor the OS snapshot carries order money, so this preview can never vouch for it. */
+export const ORDER_MONEY_NOT_COMPARED = `Not compared: item lines, ${Object.values(ORDER_FIELDS).join(', ')}.`
 export type MigrationWorkerResponse = { ok: true; report: MigrationReport } | { ok: false }
 export const MAX_SNAPSHOT_BYTES = 20 * 1024 * 1024
 const MAX_ROWS = 50_000
@@ -165,7 +168,10 @@ export function auditMigration(files: Readonly<Record<string, string>>, targetTe
   for (const [dataset, ids] of [['Equipment_Catalog', productIds], ['Customers_Secure', clientIds], ['Orders', orderIds]] as const) {
     if ([...ids.entries()].some(([id, rows]) => id && rows.length > 1)) add('blocker', 'SOURCE_DUPLICATE_ID', dataset, 'all rows', 'Duplicate source ID across all rows, archived and past ones included.')
   }
+  // The import centres write 'products' and 'clients'; older rows and this file use the singular. One entity either way.
+  const singular: Record<string, string> = { products: 'product', bundles: 'bundle', clients: 'client', units: 'unit', bookings: 'booking' }
   const refs = target.refs.filter(r => cell(r, 'provider') === 'booqable')
+    .map(r => ({ ...r, entity: singular[cell(r, 'entity')] ?? cell(r, 'entity') }))
   const refIndex = index(refs, r => cell(r, 'entity') + ':' + cell(r, 'external_id'))
   const localRefIndex = index(refs, r => cell(r, 'entity') + ':' + cell(r, 'local_id'))
   const targetIds = new Map<TargetKey, Map<string, Row[]>>()

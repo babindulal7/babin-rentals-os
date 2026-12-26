@@ -51,8 +51,14 @@ alter default privileges for role postgres in schema public
 -- -----------------------------------------------------------------------------
 -- 2. Direct DML on the RPC-only tables. Reads stay granted where they already are.
 -- -----------------------------------------------------------------------------
-revoke insert, update, delete, truncate on public.payment_intents from authenticated;
+revoke insert, update, delete, truncate on public.payment_intents from anon, authenticated;
 revoke insert, update, delete, truncate on public.calendar_feed_tokens from anon, authenticated;
+
+-- From PR 689 (22 Dec): the calendar feed RPC is called by the calendar-feed function with the
+-- service role only (supabase/functions/calendar-feed reads SUPABASE_SERVICE_ROLE_KEY), so
+-- authenticated has no need of it. The token is the credential; a signed-in user must not be able
+-- to call it directly.
+revoke execute on function public.get_calendar_feed(text) from authenticated;
 
 -- -----------------------------------------------------------------------------
 -- POST-CONDITIONS. Any failure aborts the whole migration.
@@ -81,6 +87,11 @@ begin
      or has_table_privilege('anon', 'public.' || t, p);
   if v_bad is not null then
     raise exception '0329 POST-CONDITION FAILED: direct DML still granted on %', v_bad;
+  end if;
+
+  -- 2b. The calendar feed RPC is not executable by authenticated (from PR 689).
+  if has_function_privilege('authenticated', 'public.get_calendar_feed(text)', 'EXECUTE') then
+    raise exception '0329 POST-CONDITION FAILED: get_calendar_feed is still executable by authenticated';
   end if;
 
   -- 3. The app's direct opening-balance write path is kept (src/lib/queries/openingBalances.ts).
