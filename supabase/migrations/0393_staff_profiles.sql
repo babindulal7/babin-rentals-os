@@ -1,5 +1,5 @@
 -- =============================================================================
--- 0332_staff_profiles.sql: job title, reporting line, weekly holidays and working
+-- 0393_staff_profiles.sql: job title, reporting line, weekly holidays and working
 -- schedule for a staff row. Direct writes to users closed for the API roles.
 --
 -- Centralized administration, CFG roadmap §0.4 step 2 (owner direction, 20 Dec 2026).
