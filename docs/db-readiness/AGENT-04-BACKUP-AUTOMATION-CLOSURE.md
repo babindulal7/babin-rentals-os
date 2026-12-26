@@ -33,8 +33,18 @@
 ## 3. Freshness, Schedules, Alerts & Regression Tests
 
 - **`check-backup-freshness.ps1` (`C:\Users\use\worktrees\rc25-final-20261225`):**
-  - `regular` (6h): **`HEALTHY`** (`ageHours: 0.13`, `localFreshness: HEALTHY`, `offMachineFreshness: HEALTHY`, `remoteUploadVerified: true`, `mismatches: []`)
-  - `daily` (24h): **`HEALTHY`** (`ageHours: 16.36`, `2026-12-25T03-00-06Z`; note `BabinRentalsOS-DBBackup-Daily` 3:00 AM run had `LastTaskResult: 267014`, next run `12/27/2026 3:00 AM`)
+  - `regular` (6h): **`HEALTHY`** (`ageHours: 0.61`, `2026-12-26T06-15-02Z`, `localFreshness: HEALTHY`, `offMachineFreshness: HEALTHY`, `remoteUploadVerified: true`, `mismatches: []`)
+  - `daily` (24h): **`HEALTHY`** (`ageHours: 0.06`, `2026-12-26T06-48-03Z`, `LastTaskResult: 0`, `121.52s` dump, `5/5` Google Drive artifacts SHA-256 download-back verified)
   - `weekly` (168h) & `monthly` (744h): **`ALERT`** (no runs yet; scheduled `12/27/2026 3:30 AM` & `1/1/2027 4:00 AM`)
+
+---
+
+## 4. Daily Task Root Cause, Minimal Repair & Weekly/Monthly Verification Plan
+
+- **Daily `267014` Root Cause (`2026-12-26 03:00:01 AM`):** No overlap with `Regular-6h` (which ran at `03:04:47 AM`); `Microsoft-Windows-TaskScheduler/Operational` logging was disabled (`IsEnabled: False`); no `backup_aead_daily_*.log` was created. `BabinRentalsOS-DBBackup-Daily` had `<LogonType>Password</LogonType>` (without `InteractiveToken`), `WindowsApps\pwsh.exe` UWP alias, and no `<ExecutionTimeLimit>PT1H</ExecutionTimeLimit>`.
+- **Minimal Repair Applied:** Updated `BabinRentalsOS-DBBackup-Daily` to `<LogonType>InteractiveToken</LogonType>`, `<Command>C:\Users\use\AppData\Local\Microsoft\WindowsApps\pwsh.exe</Command>`, `<ExecutionTimeLimit>PT1H</ExecutionTimeLimit>`, `<Priority>4</Priority>`. Controlled run at `12:33:01 PM` (`PID 17272`, `2026-12-26T06-48-03Z`) exited **`0`** (`12:35:39 PM`), verifying all 5 Google Drive artifacts (`18PpMRKxS9gyLy8T8nMMQtNstB2pqAc3Q`, `1_7R5jUnIbzggR83lmt_QAKRg689-tZI_`, `1o1UwO9v7hiPnoryaXMro2wX0GPKUlQSv`, `1aa_phU-Ld47RCEGduPEhKhLUyd8w6j0o`, `1oKz92IOYqdGBoo3Fd1f8vskvJEIHbq0U`).
+- **Non-Destructive First-Run Verification Plan (`Weekly` & `Monthly`):**
+  1. Both `BabinRentalsOS-DBBackup-Weekly` (Sunday `3:30 AM`) and `BabinRentalsOS-DBBackup-Monthly` (1st `4:00 AM`) still carry `<LogonType>Password</LogonType>` and lack `<ExecutionTimeLimit>PT1H</ExecutionTimeLimit>` / `<Priority>4</Priority>`.
+  2. Before first run, apply the same minimal XML alignment (`InteractiveToken`, `ExecutionTimeLimit PT1H`, `Priority 4`), confirm `NO LOCK` and `Regular-6h` `Ready`, run `-DryRun`, then execute one controlled run per tier and verify `LastTaskResult: 0`, `5/5` Google Drive SHA-256 download-back, and `check-backup-freshness.ps1` (`weekly` `168h` / `monthly` `744h`) `HEALTHY`.
 - **External Alert Webhook (`BABIN_BACKUP_ALERT_WEBHOOK`):** `Process=False`, `User=False`, `Machine=False` (awaiting Owner notification channel approval; local structured JSON + Event Log verified).
 - **`npm run test:backup` (`rc25-final-20261225`):** **5/5 suites, 31/31 tests PASS**.

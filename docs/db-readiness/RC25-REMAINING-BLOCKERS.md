@@ -14,6 +14,6 @@
 ## 2. Remaining Blockers Before January 31 Production Cutover
 
 1. **External Failure Webhook (`BABIN_BACKUP_ALERT_WEBHOOK`):** Currently `False` across Process/User/Machine. Needs Owner approval of notification channel URL + live webhook delivery test.
-2. **Weekly & Monthly Schedule First Runs (`daily` 3:00 AM Follow-Up):** `BabinRentalsOS-DBBackup-Daily` exited `267014` at `03:00:01 AM` (while `daily` local/remote freshness remains `HEALTHY` at `16.36h`); `weekly` (`12/27 03:30 AM`) and `monthly` (`1/1 04:00 AM`) have not executed yet.
+2. **Weekly & Monthly Schedule First Runs (`daily` CLOSED):** `BabinRentalsOS-DBBackup-Daily` repaired and verified (`2026-12-26 12:33:01 PM`, `LastTaskResult: 0`, `daily` freshness `HEALTHY` `0.06h`); `weekly` (`12/27 03:30 AM`) and `monthly` (`1/1 04:00 AM`) await first-run verification.
 3. **Physical Independent-Machine (Mac) Restore Drill:** **BLOCKED** — Mac unreachable from Windows host.
 4. **Storage Objects Live AEAD Backup (`7` `evidence` objects, `1,441,054` B):** Requires Owner-configured local `SUPABASE_SERVICE_ROLE_KEY` to run `scripts/backup-storage-aead.mjs` + isolated restore.
