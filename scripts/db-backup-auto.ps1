@@ -308,15 +308,26 @@ try {
     Get-ChildItem -Path $primaryDir -File | ForEach-Object {
       $localFile = $_.FullName
       $localSha = (Get-FileHash -Path $localFile -Algorithm SHA256).Hash.ToUpper()
-      $upOut = & $gdriveCmd mutate upload --parent $DriveParentId $localFile 2>&1
-      if ($LASTEXITCODE -ne 0) { throw "gdrive upload failed for $($_.Name)" }
+      $upOut = $null
+      $upOk = $false
+      for ($utry = 1; $utry -le 3; $utry++) {
+        $upOut = & $gdriveCmd mutate upload --parent $DriveParentId $localFile 2>&1
+        if ($LASTEXITCODE -eq 0) { $upOk = $true; break }
+        Start-Sleep -Seconds 3
+      }
+      if (-not $upOk) { throw "gdrive upload failed for $($_.Name)" }
       $upText = ($upOut | Out-String)
       if ($upText -match 'ID:\s*([A-Za-z0-9_-]+)') {
         $fileId = $Matches[1]
         $verifyTmp = Join-Path ([System.IO.Path]::GetTempPath()) "babin_gd_verify_${fileId}.tmp"
         try {
-          & $gdriveCmd readonly download $fileId -o $verifyTmp | Out-Null
-          if ($LASTEXITCODE -ne 0) { throw "gdrive download-back failed for $fileId" }
+          $dlOk = $false
+          for ($try = 1; $try -le 3; $try++) {
+            & $gdriveCmd readonly download $fileId -o $verifyTmp | Out-Null
+            if ($LASTEXITCODE -eq 0 -and (Test-Path $verifyTmp)) { $dlOk = $true; break }
+            Start-Sleep -Seconds 3
+          }
+          if (-not $dlOk) { throw "gdrive download-back failed for $fileId" }
           $remoteSha = (Get-FileHash -Path $verifyTmp -Algorithm SHA256).Hash.ToUpper()
           if ($remoteSha -ne $localSha) {
             throw "Remote SHA-256 mismatch for $($_.Name) (local=$localSha, remote=$remoteSha)"

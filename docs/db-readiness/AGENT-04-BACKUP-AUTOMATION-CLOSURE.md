@@ -33,18 +33,19 @@
 ## 3. Freshness, Schedules, Alerts & Regression Tests
 
 - **`check-backup-freshness.ps1` (`C:\Users\use\worktrees\rc25-final-20261225`):**
-  - `regular` (6h): **`HEALTHY`** (`ageHours: 0.61`, `2026-12-26T06-15-02Z`, `localFreshness: HEALTHY`, `offMachineFreshness: HEALTHY`, `remoteUploadVerified: true`, `mismatches: []`)
-  - `daily` (24h): **`HEALTHY`** (`ageHours: 0.06`, `2026-12-26T06-48-03Z`, `LastTaskResult: 0`, `121.52s` dump, `5/5` Google Drive artifacts SHA-256 download-back verified)
-  - `weekly` (168h) & `monthly` (744h): **`ALERT`** (no runs yet; scheduled `12/27/2026 3:30 AM` & `1/1/2027 4:00 AM`)
+  - `regular` (6h): **`HEALTHY`** (`ageHours: 0.98`, `2026-12-26T06-15-02Z`, `LastTaskResult: 0`)
+  - `daily` (24h): **`HEALTHY`** (`ageHours: 0.43`, `2026-12-26T06-48-03Z`, `LastTaskResult: 0`)
+  - `weekly` (168h): **`HEALTHY`** (`ageHours: 0.06`, `2026-12-26T07-10-09Z`, `LastTaskResult: 0`, `124.2s` dump, `5/5` Google Drive SHA-256 download-back verified)
+  - `monthly` (744h): **`HEALTHY`** (`ageHours: 0.27`, `2026-12-26T06-57-46Z`, `LastTaskResult: 0`, `124.64s` dump, `5/5` Google Drive SHA-256 download-back verified)
 
 ---
 
-## 4. Daily Task Root Cause, Minimal Repair & Weekly/Monthly Verification Plan
+## 4. Daily, Weekly & Monthly Repair, Retry Hardening & Logged-Out Status
 
-- **Daily `267014` Root Cause (`2026-12-26 03:00:01 AM`):** No overlap with `Regular-6h` (which ran at `03:04:47 AM`); `Microsoft-Windows-TaskScheduler/Operational` logging was disabled (`IsEnabled: False`); no `backup_aead_daily_*.log` was created. `BabinRentalsOS-DBBackup-Daily` had `<LogonType>Password</LogonType>` (without `InteractiveToken`), `WindowsApps\pwsh.exe` UWP alias, and no `<ExecutionTimeLimit>PT1H</ExecutionTimeLimit>`.
-- **Minimal Repair Applied:** Updated `BabinRentalsOS-DBBackup-Daily` to `<LogonType>InteractiveToken</LogonType>`, `<Command>C:\Users\use\AppData\Local\Microsoft\WindowsApps\pwsh.exe</Command>`, `<ExecutionTimeLimit>PT1H</ExecutionTimeLimit>`, `<Priority>4</Priority>`. Controlled run at `12:33:01 PM` (`PID 17272`, `2026-12-26T06-48-03Z`) exited **`0`** (`12:35:39 PM`), verifying all 5 Google Drive artifacts (`18PpMRKxS9gyLy8T8nMMQtNstB2pqAc3Q`, `1_7R5jUnIbzggR83lmt_QAKRg689-tZI_`, `1o1UwO9v7hiPnoryaXMro2wX0GPKUlQSv`, `1aa_phU-Ld47RCEGduPEhKhLUyd8w6j0o`, `1oKz92IOYqdGBoo3Fd1f8vskvJEIHbq0U`).
-- **Non-Destructive First-Run Verification Plan (`Weekly` & `Monthly`):**
-  1. Both `BabinRentalsOS-DBBackup-Weekly` (Sunday `3:30 AM`) and `BabinRentalsOS-DBBackup-Monthly` (1st `4:00 AM`) still carry `<LogonType>Password</LogonType>` and lack `<ExecutionTimeLimit>PT1H</ExecutionTimeLimit>` / `<Priority>4</Priority>`.
-  2. Before first run, apply the same minimal XML alignment (`InteractiveToken`, `ExecutionTimeLimit PT1H`, `Priority 4`), confirm `NO LOCK` and `Regular-6h` `Ready`, run `-DryRun`, then execute one controlled run per tier and verify `LastTaskResult: 0`, `5/5` Google Drive SHA-256 download-back, and `check-backup-freshness.ps1` (`weekly` `168h` / `monthly` `744h`) `HEALTHY`.
+- **Daily `267014` Root Cause (`2026-12-26 03:00:01 AM`):** No overlap with `Regular-6h` (which ran at `03:04:47 AM`); `Microsoft-Windows-TaskScheduler/Operational` logging was disabled (`IsEnabled: False`); no `backup_aead_daily_*.log` was created.
+- **Minimal Repair Applied (Daily, Weekly, Monthly):** Pre-repair XMLs exported to `D:\BabinDatabaseBackups\archived-tasks\`; updated to `<LogonType>InteractiveToken</LogonType>`, `<ExecutionTimeLimit>PT1H</ExecutionTimeLimit>`, `<Priority>4</Priority>`, keeping `WindowsApps\pwsh.exe` and original schedules (`Regular-6h` preserved untouched). Added 3-attempt retry (3s delay) on `gdrive` upload & download-back in `scripts/db-backup-auto.ps1`.
+- **Logged-In vs Logged-Out Execution Status (Honest Scope):**
+  - `Daily`, `Weekly`, and `Monthly` use `<LogonType>InteractiveToken</LogonType>` — they execute **only while logged in** (will not run when logged out).
+  - `Regular-6h` uses `<LogonType>Password</LogonType>`, which supports logged-out execution in principle, **but no genuine logged-out test has been executed yet**. Full logged-out unattended certification is **NOT claimed**.
 - **External Alert Webhook (`BABIN_BACKUP_ALERT_WEBHOOK`):** `Process=False`, `User=False`, `Machine=False` (awaiting Owner notification channel approval; local structured JSON + Event Log verified).
 - **`npm run test:backup` (`rc25-final-20261225`):** **5/5 suites, 31/31 tests PASS**.
