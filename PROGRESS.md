@@ -1,5 +1,27 @@
 # Progress Log
 
+## 2026-12-26 — PR #689 and PR #690 integration: reconciliation on isolated branches (owner decision, 26 Dec 2026)
+
+### Did
+1. PR #689 was 120 commits behind main, with 95 deletions and 145 modifications against it. Its real addition was `0330_backend_security_hardening.sql`. The reconciled candidate is main plus one migration, `0392_backend_security_protections.sql`, with its partial rollback and a test. It adds only the two protections that main's chain lacks, checked by replaying the chain: `get_calendar_feed(text)` was executable by `authenticated`, and `TRUNCATE` is closed to browser roles (on hosted drift, per the 24 Dec read-only audit).
+2. Rejected from PR #689, each with the reason in `0392`'s header: a password minimum of 12 with no classes (main is 8 with four classes, per the owner's 8); the query-string payment token in `rider-link` and `pay-init` (reverts the O-81 fix); edits to applied `0298`, `0319` and `0327` (`0327` and `0298` re-grant a function to `authenticated`); and the removal of main's `0330_os035` and `0331` (financial protections).
+3. The `0319` change in PR #689 reverses the 21 Dec ruling (O-69 / R-1221.1) that main implements; not carried. Owner to confirm.
+
+### Ruled
+- Owner, 26 Dec 2026: keep `0329` and `0330` on main; keep RC25's `0332`; `0392` and `0393` are proposed.
+
+### Verified
+- Replay of main's chain (330 migrations): `get_calendar_feed(text)` is executable by `authenticated` before 0392 and not after; no public table grants `TRUNCATE` to a browser role before or after; `service_role` keeps the RPC.
+- `scripts/test-backend-protections-0392.mjs` passes, including the rollback (restores the RPC grant only) and a re-apply.
+- Not verified yet: the full 18 gates on the reconciled SHA; hosted migration histories (no Supabase tool in this session); PostgreSQL 17.
+
+### Completion
+Pending: the counted numbers are written after the 18 gates run on the reconciled SHA (`npm run completion`).
+
+### Remaining
+**Rulings open (2):** the `0319` ruling (R-1221.1 versus R-1219.12) and the allocation of `0392` and `0393`, both awaiting the hosted histories.
+Next session starts with: the 18 gates on the reconciled SHA, then the PR #690 PostgreSQL 17 authorization tests.
+
 ## 2026-12-25 — DB-READINESS-01 — Database Backup & Recovery
 
 ### Did
